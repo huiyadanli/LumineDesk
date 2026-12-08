@@ -17,6 +17,7 @@
             <views:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <views:NullToCollapsedConverter x:Key="NullToCollapsed" />
             <views:NotNullConverter x:Key="NotNull" />
+            <views:NullToVisibleConverter x:Key="NullToVisible" />
 
             <!-- 卡片：与 Windows 11 设置页一致的圆角、描边和背景 -->
             <Style x:Key="CardBorder" TargetType="Border">
@@ -24,12 +25,12 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="8" />
-                <Setter Property="Padding" Value="20,16" />
+                <Setter Property="Padding" Value="16,12" />
             </Style>
 
             <!-- 分组标题（设置页、首页的小节） -->
             <Style x:Key="SectionHeader" TargetType="TextBlock">
-                <Setter Property="Margin" Value="0,20,0,8" />
+                <Setter Property="Margin" Value="0,16,0,6" />
                 <Setter Property="FontSize" Value="14" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -60,13 +61,37 @@
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             </Style>
 
-            <!-- 步骤编号圆点（首页“准备”卡片） -->
+            <!-- 步骤编号圆点（“开始”页的三步） -->
             <Style x:Key="StepBadge" TargetType="Border">
-                <Setter Property="Width" Value="24" />
-                <Setter Property="Height" Value="24" />
+                <Setter Property="Width" Value="22" />
+                <Setter Property="Height" Value="22" />
                 <Setter Property="Margin" Value="0,0,10,0" />
-                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="CornerRadius" Value="11" />
                 <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            </Style>
+
+            <!-- 步骤编号：强调色背景上的文字 -->
+            <Style x:Key="StepNumber" TargetType="TextBlock">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+            </Style>
+
+            <!-- 步骤标题 -->
+            <Style x:Key="StepTitle" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+
+            <!-- 统计卡片中的大号数字 -->
+            <Style x:Key="ValueText" TargetType="TextBlock">
+                <Setter Property="Margin" Value="0,2,0,0" />
+                <Setter Property="FontSize" Value="22" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

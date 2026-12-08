@@ -9,7 +9,7 @@ public sealed class OverlaySettings
     public OverlayMode Mode { get; set; } = OverlayMode.Compact;
 
     /// <summary>停靠位置。</summary>
-    public OverlayDock Dock { get; set; } = OverlayDock.TopRight;
+    public OverlayDock Dock { get; set; } = OverlayDock.BottomLeft;
 
     /// <summary>背景不透明度（0.3~1）。</summary>
     public double Opacity { get; set; } = 0.8;

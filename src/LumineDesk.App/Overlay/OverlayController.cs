@@ -1,5 +1,6 @@
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
+using LumineDesk.App.Localization;
 using LumineDesk.App.Services;
 using LumineDesk.Core.Configuration;
 using LumineDesk.Core.Ports;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace LumineDesk.App.Overlay;
 
 /// <summary>
-/// 遮罩的生命周期：游戏窗口（会话绑定的窗口，没有会话时为运行页选中的窗口）在前台时显示并置顶，否则隐藏；每 100 ms 拉取一次快照并跟随游戏窗口。
+/// 遮罩的生命周期：游戏窗口（会话绑定的窗口，没有会话时为“开始”页选中的窗口）在前台时显示并置顶，否则隐藏；每 100 ms 拉取一次快照并跟随游戏窗口。
 /// Ctrl+F11 在隐藏、简洁、详细之间切换。全部在界面线程上执行，热路径不感知遮罩。
 /// </summary>
 public sealed class OverlayController : IDisposable
@@ -48,7 +49,7 @@ public sealed class OverlayController : IDisposable
 
     /// <summary>创建控制器。</summary>
     public OverlayController(SessionController session, TelemetryHub hub, SettingsService settings, IClock clock,
-        IMessenger messenger, ILogger<OverlayController> logger)
+        Translator translator, IMessenger messenger, ILogger<OverlayController> logger)
     {
         _session = session;
         _hub = hub;
@@ -56,10 +57,11 @@ public sealed class OverlayController : IDisposable
         _clock = clock;
         _messenger = messenger;
         _logger = logger;
+        ViewModel = new OverlayViewModel(translator);
     }
 
     /// <summary>遮罩数据。</summary>
-    public OverlayViewModel ViewModel { get; } = new();
+    public OverlayViewModel ViewModel { get; }
 
     /// <summary>开始刷新并监听 Ctrl+F11。必须在界面线程调用。</summary>
     public void Start()

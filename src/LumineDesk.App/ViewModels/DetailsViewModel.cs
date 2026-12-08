@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LumineDesk.App.Localization;
 using LumineDesk.Core.Telemetry;
 
 namespace LumineDesk.App.ViewModels;
@@ -17,6 +18,9 @@ public sealed partial class DetailsViewModel : ObservableObject
 
     /// <summary>遥测汇总。</summary>
     private readonly TelemetryHub _hub;
+
+    /// <summary>翻译。</summary>
+    private readonly Translator _translator;
 
     /// <summary>已读到的序号。</summary>
     private long _sequence;
@@ -41,23 +45,26 @@ public sealed partial class DetailsViewModel : ObservableObject
     private bool _hasRows;
 
     /// <summary>创建详情页。</summary>
-    public DetailsViewModel(TelemetryHub hub)
+    public DetailsViewModel(TelemetryHub hub, Translator translator)
     {
         _hub = hub;
-        Filters =
-        [
-            new("all", "全部"),
-            new("executed", "已执行"),
-            new("error", "出错"),
-            new("dropped", "丢弃 / 中断"),
-            new("reasoning", "有思考"),
-        ];
+        _translator = translator;
+        Filters = new[] { "all", "executed", "error", "dropped", "reasoning" }
+            .Select(value => new Option<string>(value, $"records.filter.{value}", translator))
+            .ToArray();
         _filter = Filters[0];
         View = CollectionViewSource.GetDefaultView(Rows);
         View.Filter = Matches;
         Poll();
         new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => Poll(),
             Dispatcher.CurrentDispatcher).Start();
+
+        // 切换语言：从头重新读取，行内的状态和详情按新语言生成。
+        translator.LanguageChanged += (_, _) =>
+        {
+            _generation = -1;
+            Poll();
+        };
     }
 
     /// <summary>全部行（最新的在最后）。</summary>
@@ -84,7 +91,7 @@ public sealed partial class DetailsViewModel : ObservableObject
         _sequence = latest;
         foreach (var row in rows)
         {
-            Rows.Add(new StepRowItem(row));
+            Rows.Add(new StepRowItem(row, _translator));
         }
 
         while (Rows.Count > MaxRows)

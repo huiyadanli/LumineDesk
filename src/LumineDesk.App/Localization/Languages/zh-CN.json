@@ -1,0 +1,392 @@
+{
+  "code": "zh-CN",
+  "name": "简体中文",
+  "strings": {
+    "app": {
+      "alreadyRunning": "LumineDesk 已在运行。"
+    },
+    "captureMode": {
+      "BitBlt": "BitBlt",
+      "DwmSharedSurface": "DWM 共享表面",
+      "Wgc": "WGC"
+    },
+    "common": {
+      "listSeparator": "；"
+    },
+    "continuityMode": {
+      "Adaptive": "自适应（按画面反馈延长）",
+      "Default": "默认（批次结束松开移动键）"
+    },
+    "home": {
+      "capture": {
+        "hint": "一般用 WGC；画面黑屏时可换 BitBlt",
+        "title": "截图方式"
+      },
+      "debug": {
+        "mockServer": "模拟模型服务（{0}）",
+        "notice": "{0}。可在设置页关闭。",
+        "simulateGame": "模拟游戏环境（不检查窗口，不发送键鼠输入）",
+        "title": "调试模式"
+      },
+      "error": {
+        "failed": "运行出错",
+        "title": "无法运行",
+        "windowClosed": "所选窗口已关闭"
+      },
+      "start": "开始",
+      "step1": {
+        "title": "选择游戏"
+      },
+      "step2": {
+        "hint": "游戏请以窗口模式运行，画面区域需为 1920×1080。",
+        "refresh": "刷新窗口列表",
+        "title": "选择游戏窗口"
+      },
+      "step3": {
+        "hint": "留空则使用提示词里的默认任务。",
+        "placeholder": "例如：推进主线剧情，逐步探索地图",
+        "title": "告诉 AI 要做什么"
+      },
+      "stop": "停止",
+      "stopHint": "运行中在游戏里按 Ctrl+F12 也能停止",
+      "window": {
+        "dpiUnaware": "不感知 DPI",
+        "none": "没有选择窗口。请先打开游戏，再点击右侧的刷新按钮",
+        "simulated": "模拟游戏环境：只用于显示遮罩 · {0}",
+        "simulatedNone": "模拟游戏环境：可以不选窗口",
+        "usable": "可以使用 · {0}"
+      }
+    },
+    "log": {
+      "appLog": "程序日志",
+      "appLogHint": "打开程序日志所在的文件夹",
+      "autoScroll": "自动滚动",
+      "clear": "清空",
+      "clearHint": "只清空界面，不影响日志文件",
+      "empty": "暂时没有日志",
+      "runLog": "执行日志",
+      "runLogHint": "打开每次运行的 JSONL 执行日志所在的文件夹",
+      "warningsOnly": "只看警告和错误"
+    },
+    "metric": {
+      "ActionOverrun": "动作超时",
+      "ActionSlices": "动作执行",
+      "EndToEnd": "端到端",
+      "FrameEncode": "JPEG 编码",
+      "FrameResize": "缩放",
+      "GpuWall": "GPU",
+      "Inference": "推理往返",
+      "ModelLatency": "模型耗时",
+      "Network": "网络与排队",
+      "ObservationAge": "截图帧龄",
+      "QueueWait": "等待执行",
+      "RequestEncode": "请求序列化",
+      "ResponseDecode": "响应解析",
+      "ServerTotal": "服务端总计",
+      "SliceDeviation": "切片偏差"
+    },
+    "modelMode": {
+      "Instant": "Instant",
+      "Reasoning": "Adaptive Thinking"
+    },
+    "nav": {
+      "home": "开始",
+      "log": "日志",
+      "performance": "性能统计",
+      "prompts": "提示词",
+      "records": "运行记录",
+      "settings": "设置"
+    },
+    "overlay": {
+      "breakdown": {
+        "budget": "推理超过 200 ms：{0} · 动作超时 {1} · 切片偏差 P95 {2}",
+        "encode": "编码 {0} · 缩放 {1} · 序列化 {2}",
+        "endToEnd": "端到端 {0}",
+        "inference": "推理往返 {0}",
+        "server": "服务端 {0} · GPU {1} · 网络 {2}"
+      },
+      "continuity": "交接：{0}",
+      "health": {
+        "ContextReset": "重置",
+        "FocusLost": "失焦",
+        "RetryBackoff": "退避",
+        "UserTakeover": "接管",
+        "pause": "{0} {1} 次 {2:F1} 秒",
+        "pauseNone": "{0} 0 次",
+        "summary": "帧龄 {0} ms · 连续无效动作 {1} · 推理错误 {2}"
+      },
+      "hotkeys": "Ctrl+F11 切换 隐藏 / 简洁 / 详细 · Ctrl+F12 停止",
+      "latency": "端到端 {0} ms · 推理 {1} ms",
+      "mouse": "+鼠标",
+      "noThought": "（还没有思考）",
+      "progress": "步数 {0} · 运行 {1} · 观察 {2}（目标 5 Hz）",
+      "reasoning": "Reasoning",
+      "section": {
+        "action": "动作",
+        "context": "Context",
+        "health": "健康",
+        "latency": "延迟"
+      },
+      "sparkline": "最近 {0} 步端到端，虚线 200 ms，上限 {1:F0} ms",
+      "stats": "{0}（P50 {1} / P95 {2} / Max {3}）",
+      "thinking": "距上次思考 {0} 步",
+      "thinkingForce": "距上次思考 {0} 步 · 约 {1} 步后强制思考",
+      "thoughtTitle": "Reasoning #{0} · {1:F0} 秒前"
+    },
+    "overlayDock": {
+      "BottomLeft": "客户区左下角",
+      "BottomRight": "客户区右下角",
+      "OutsideRight": "窗口外右侧",
+      "TopLeft": "客户区左上角",
+      "TopRight": "客户区右上角"
+    },
+    "overlayMode": {
+      "Compact": "简洁",
+      "Detailed": "详细",
+      "Hidden": "隐藏"
+    },
+    "performance": {
+      "continuity": {
+        "hint": "自适应交接时每种结果的次数",
+        "title": "动作交接"
+      },
+      "endToEnd": {
+        "hint": "截图到动作开始",
+        "title": "端到端（中位数）"
+      },
+      "eventsHint": "暂停的明细写在执行日志旁的 .events.jsonl 文件中。",
+      "inference": {
+        "hint": "请求发出到收到回复",
+        "title": "推理往返（中位数）"
+      },
+      "metrics": {
+        "hint": "单位毫秒，统计最近 200 步。",
+        "last": "最近",
+        "max": "最大",
+        "stage": "阶段",
+        "title": "全链路耗时"
+      },
+      "overBudget": {
+        "hint": "推理往返超过 200 ms 的比例",
+        "title": "推理超时比例"
+      },
+      "pauseValue": "{0} 次 · {1:F1} 秒",
+      "pauses": {
+        "hint": "人手接管、游戏失焦、重试等待的次数和时长",
+        "title": "暂停"
+      },
+      "rate": {
+        "hint": "目标 5 次/秒",
+        "title": "观察频率",
+        "unit": " 次/秒"
+      }
+    },
+    "prompts": {
+      "customized": "已自定义",
+      "discard": "放弃修改",
+      "editor": {
+        "hint": "告诉 AI 这是什么游戏、怎么操作。<instruction> 会被替换成“开始”页里填写的任务。",
+        "title": "游戏提示词"
+      },
+      "gameLocked": "有未保存的修改时不能切换游戏",
+      "message": {
+        "created": "已新建 {0}（语言：{1}）",
+        "deleted": "已删除 {0}",
+        "exists": "{0} 已存在",
+        "nameRequired": "请输入游戏名",
+        "previewFailed": "无法生成：{0}",
+        "restored": "已恢复原版内容",
+        "saved": "已保存",
+        "savedOverride": "已保存，运行时使用修改后的内容",
+        "usingDefault": "当前使用原版内容",
+        "usingOverride": "当前使用修改后的内容"
+      },
+      "new": {
+        "create": "新建",
+        "hint": "以当前内容为模板",
+        "placeholder": "游戏名：字母、数字、下划线；以 _en 结尾时使用英文结尾",
+        "title": "添加新游戏"
+      },
+      "preview": {
+        "hint": "实际发送给模型的完整内容（只读）。可切换服务端模式，并用示例值代替思考历史轮数。",
+        "mode": "服务端模式",
+        "rounds": "思考历史轮数",
+        "roundsHint": "history_rounds 示例值（运行时由服务端报告）",
+        "title": "最终效果预览"
+      },
+      "restore": "恢复默认",
+      "restoreHint": "删除你的修改，恢复内置内容；自己新建的游戏会被删除",
+      "save": "保存",
+      "unsaved": "未保存"
+    },
+    "records": {
+      "column": {
+        "action": "动作",
+        "age": "帧龄",
+        "endToEnd": "端到端",
+        "inference": "推理",
+        "reasoning": "思考",
+        "server": "服务端",
+        "status": "状态",
+        "step": "步",
+        "thought": "思考内容",
+        "time": "时间"
+      },
+      "detail": {
+        "action": "动作：{0}",
+        "continuity": "交接：{0}",
+        "error": "错误：{0}",
+        "hint": "点击表格中的一行查看完整的思考、动作和错误。",
+        "thought": "思考：{0}",
+        "title": "详情"
+      },
+      "empty": "还没有运行记录。开始运行后，每一步的推理和动作都会出现在这里。",
+      "filter": {
+        "all": "全部",
+        "dropped": "丢弃 / 中断",
+        "error": "出错",
+        "executed": "已执行",
+        "reasoning": "有思考"
+      },
+      "search": "搜索思考、动作或错误",
+      "status": {
+        "cancelled": "已中断",
+        "discarded": "已丢弃",
+        "empty_action": "无效动作",
+        "executed": "已执行",
+        "failed": "失败",
+        "inference_error": "推理出错",
+        "interrupted": "已中断"
+      }
+    },
+    "settings": {
+      "autoSave": "设置会自动保存。修改不影响正在运行的任务，下次开始时生效。",
+      "debug": {
+        "hint": "不连接模型服务、不打开游戏也能试运行，用于检查界面",
+        "mockReasoning": {
+          "hint": "开启为 reasoning 模式，关闭为 instant 模式",
+          "title": "模拟服务输出思考"
+        },
+        "mockServer": {
+          "hint": "由程序生成回复、思考、耗时和 token 统计，偶尔模拟延迟尖峰、503 错误和无效输出。只配合真实游戏使用时，随机动作会发送到游戏窗口。",
+          "title": "使用模拟模型服务"
+        },
+        "simulateGame": {
+          "hint": "画面由程序生成，键鼠输入只记录不发送；不检查窗口尺寸、不限制鼠标范围、不修改指针设置。“我动鼠标时”的设置仍然生效，不需要时可改为“不影响模拟操作”。",
+          "title": "使用模拟游戏环境"
+        },
+        "title": "调试模式"
+      },
+      "language": {
+        "hint": "界面显示的语言，修改后立即生效",
+        "system": "跟随系统",
+        "title": "语言"
+      },
+      "overlay": {
+        "dock": {
+          "hint": "信息窗停靠的位置",
+          "title": "位置"
+        },
+        "mode": {
+          "hint": "在游戏画面上显示 AI 的状态和想法；运行中按 Ctrl+F11 切换",
+          "title": "显示内容"
+        },
+        "opacity": {
+          "hint": "信息窗不会挡住鼠标点击，也不会出现在截图里",
+          "title": "背景不透明度"
+        }
+      },
+      "run": {
+        "advanced": {
+          "hint": "模型输入分辨率、动作交接、执行日志目录",
+          "title": "高级"
+        },
+        "continuity": {
+          "hint": "两批动作之间如何处理仍按住的移动键",
+          "title": "动作交接"
+        },
+        "frameSize": {
+          "hint": "截图缩放到不超过这个尺寸后再发送，例如 1280x720",
+          "title": "模型输入的最大分辨率"
+        },
+        "logDirectory": {
+          "hint": "每次运行的 JSONL 记录；相对路径以程序目录为根",
+          "title": "执行日志目录"
+        },
+        "maxExtension": {
+          "hint": "0~250",
+          "title": "自适应交接最多延长（毫秒）"
+        },
+        "maxSteps": {
+          "hint": "达到后自动停止，0 表示不限制",
+          "title": "最多运行步数"
+        },
+        "takeover": {
+          "hint": "检测到你在操作鼠标时，AI 是否暂停让出控制",
+          "title": "我动鼠标时"
+        },
+        "visualFeedback": "自适应交接参考画面变化"
+      },
+      "section": {
+        "developer": "开发者",
+        "general": "常规",
+        "overlay": "游戏内信息窗",
+        "run": "运行",
+        "server": "模型服务"
+      },
+      "server": {
+        "apiKey": {
+          "hint": "可选。加密保存在本机，只有当前 Windows 用户能解密",
+          "title": "API Key"
+        },
+        "check": {
+          "button": "检查",
+          "hint": "读取服务端配置，确认地址和密钥可用",
+          "title": "检查连接"
+        },
+        "checking": "正在连接…",
+        "failed": "失败：{0}",
+        "mockPrefix": "模拟服务 · ",
+        "model": {
+          "hint": "请求中的 model 字段",
+          "title": "模型名称"
+        },
+        "request": {
+          "hint": "最大生成长度和超时，一般不需要修改",
+          "maxTokens": "最大生成长度（max_tokens）",
+          "timeout": "请求超时（秒）",
+          "title": "请求参数"
+        },
+        "url": {
+          "hint": "可以填写服务根地址，也可以填写 /v1/chat/completions 完整地址",
+          "title": "服务地址"
+        }
+      }
+    },
+    "snapshot": {
+      "actionFrames": "动作历史 {0}/{1} 帧",
+      "completionTokens": "生成 {0}",
+      "historyRounds": "思考历史 {0}/{1} 轮",
+      "promptTokens": "输入 {0:N0} token",
+      "promptTokensOf": "输入 {0:N0} / {1:N0} token",
+      "remaining": "剩余 {0:F1} 秒",
+      "seconds": "{0:F1} 秒"
+    },
+    "state": {
+      "ContextReset": "重置上下文",
+      "Failed": "出错",
+      "FocusLost": "暂停：游戏失焦",
+      "Ready": "准备就绪",
+      "Refocusing": "正在切回游戏",
+      "RetryBackoff": "重试退避",
+      "Running": "运行中",
+      "Starting": "准备中",
+      "Stopped": "已停止",
+      "UserTakeover": "暂停：用户接管"
+    },
+    "takeoverMode": {
+      "Ignore": "不影响模拟操作",
+      "PauseThenResume": "暂停，空闲 750 ms 后恢复"
+    }
+  }
+}

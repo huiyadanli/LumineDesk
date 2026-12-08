@@ -3,6 +3,7 @@ using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
 using LumineDesk.App.Composition;
 using System.Text.Json.Nodes;
+using LumineDesk.App.Localization;
 using LumineDesk.App.Logging;
 using LumineDesk.App.Overlay;
 using LumineDesk.App.Services;
@@ -50,6 +51,11 @@ public class CompositionTests
         services.AddLumineDesk(paths, new UiLogBuffer());
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
+        // 0. 界面翻译：与 App.OnStartup 相同，在创建窗口前放进应用资源；固定为中文，与系统语言无关。
+        var translator = provider.GetRequiredService<Translator>();
+        translator.SetLanguage("zh-CN");
+        translator.Install(app.Resources);
+
         // 1. 主窗口和左侧菜单的各个页面的 XAML 都能加载，页面提供者从容器中取出页面。
         var window = provider.GetRequiredService<MainWindow>();
         Assert.IsType<MainWindowViewModel>(window.DataContext);
@@ -73,6 +79,8 @@ public class CompositionTests
         Assert.False(run.StartCommand.CanExecute(null) && run.SelectedWindow is null);
         Assert.False(string.IsNullOrEmpty(run.WindowHint));
         Assert.Equal("准备就绪", run.StateText);
+        Assert.Equal(3, run.CaptureModes.Count);
+        Assert.DoesNotContain(run.CaptureModes, option => option.Value == CaptureMode.WgcHdr);
 
         // 3. 提示词页：修改后不能切换游戏；保存为覆盖；恢复默认。
         var prompts = provider.GetRequiredService<PromptsViewModel>();
@@ -102,7 +110,7 @@ public class CompositionTests
         var settings = provider.GetRequiredService<SettingsService>();
         settingsPage.MaxExtensionMs = 999;
         Assert.Equal(ContinuitySettings.MaxExtensionLimitMs, settings.Current.ActionContinuity.MaxExtensionMs);
-        settingsPage.CaptureMode = CaptureMode.BitBlt;
+        run.CaptureMode = CaptureMode.BitBlt;
         settingsPage.FrameSize = "abc";
         Assert.NotNull(settingsPage.FrameSizeError);
         Assert.Equal(FrameSize.DefaultSpec, settings.Current.Capture.FrameSize);
@@ -189,6 +197,20 @@ public class CompositionTests
         details.Poll();
         Assert.Empty(details.Rows);
         Assert.False(details.HasRows);
+
+        // 11. 切换为英文：设置页修改语言后立即生效，选项、统计和遮罩的文字都换成英文；全程没有缺失的译文。
+        Assert.Equal(OverlayDock.BottomLeft, new OverlaySettings().Dock);
+        settingsPage.Language = "en-US";
+        Assert.Equal("en-US", translator.Language);
+        Assert.Equal("en-US", settings.Current.Language);
+        Assert.Equal("All", details.Filters[0].Label);
+        Assert.Equal("End to end", performance.Metrics.Single(row => row.Metric == TelemetryMetric.EndToEnd).Name);
+        Assert.Equal("Use system setting", settingsPage.Languages[0].Label);
+        overlay.Apply(hub.Snapshot(), overlaySettings, 1_700_000_000, 1000);
+        Assert.Equal("(no reasoning yet)", overlay.ThoughtText);
+        Assert.Empty(translator.MissingKeys);
+        settingsPage.Language = string.Empty;
+        Assert.Null(settings.Current.Language);
 
         window.Close();
         Dispatcher.CurrentDispatcher.InvokeShutdown();

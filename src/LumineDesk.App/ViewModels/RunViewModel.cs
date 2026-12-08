@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using LumineDesk.App.Localization;
 using LumineDesk.App.Services;
 using LumineDesk.Core.Application;
 using LumineDesk.Core.Configuration;
@@ -13,18 +14,12 @@ using LumineDesk.Core.Telemetry;
 namespace LumineDesk.App.ViewModels;
 
 /// <summary>
-/// “开始”页：选择游戏和窗口、填写指令、开始和停止，并以 10 Hz 拉取遥测快照（状态、步数、耗时、思考）。
-/// 日志和耗时表分别由 <see cref="LogViewModel"/>、<see cref="PerformanceViewModel"/> 提供。
+/// “开始”页：三步准备（游戏、窗口与截图方式、任务）、开始和停止。
+/// 另以 10 Hz 拉取遥测快照，提供标题栏上的运行状态和运行时长。
 /// </summary>
 public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesChangedMessage>,
     IRecipient<DebugSettingsChangedMessage>
 {
-    /// <summary>还没有运行过会话时的状态文字。</summary>
-    private const string ReadyText = "准备就绪";
-
-    /// <summary>空闲时的操作提示。</summary>
-    private const string IdleHint = "选择游戏和窗口，写好任务后点击“开始”。运行中按 Ctrl+F12 随时停止。";
-
     /// <summary>状态颜色画刷的缓存（键为颜色文本）。</summary>
     private static readonly Dictionary<string, Brush> StateBrushes = [];
 
@@ -46,14 +41,11 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
     /// <summary>时钟。</summary>
     private readonly IClock _clock;
 
-    /// <summary>刷新计时器。</summary>
-    private readonly DispatcherTimer _timer;
+    /// <summary>翻译。</summary>
+    private readonly Translator _translator;
 
     /// <summary>已显示的快照版本。</summary>
     private long _snapshotVersion = -1;
-
-    /// <summary>列表中最新的一条思考。</summary>
-    private ThoughtEntry? _newestThought;
 
     /// <summary>最近一次快照。</summary>
     private TelemetrySnapshot? _snapshot;
@@ -83,69 +75,17 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
     [ObservableProperty]
     private string? _errorMessage;
 
-    /// <summary>运行状态。</summary>
+    /// <summary>运行状态（标题栏）。</summary>
     [ObservableProperty]
-    private string _stateText = ReadyText;
+    private string _stateText = string.Empty;
 
     /// <summary>运行状态对应的颜色（运行绿色、暂停琥珀色、出错红色、其他灰色）。</summary>
     [ObservableProperty]
     private Brush _stateBrush = BrushOf(AgentState.Stopped);
 
-    /// <summary>状态附加说明（持续时长、倒计时、原因）；空闲时为操作提示。</summary>
-    [ObservableProperty]
-    private string? _stateDetail = IdleHint;
-
     /// <summary>本次会话的运行时长（m:ss），还没有会话时为 “—”。</summary>
     [ObservableProperty]
     private string _elapsedText = "—";
-
-    /// <summary>已完成的步数。</summary>
-    [ObservableProperty]
-    private string _stepsText = "0";
-
-    /// <summary>步数下方的说明（执行、思考、错误次数）。</summary>
-    [ObservableProperty]
-    private string _stepsDetail = "还没有开始";
-
-    /// <summary>最近的端到端耗时（毫秒）。</summary>
-    [ObservableProperty]
-    private string _latencyText = "—";
-
-    /// <summary>耗时下方的说明（中位数与实际观察频率）。</summary>
-    [ObservableProperty]
-    private string _latencyDetail = "截图到动作开始";
-
-    /// <summary>上下文占用比例的文字（如 “42%”）。</summary>
-    [ObservableProperty]
-    private string _contextPercentText = "—";
-
-    /// <summary>模式与服务地址。</summary>
-    [ObservableProperty]
-    private string? _sessionText;
-
-    /// <summary>步数统计。</summary>
-    [ObservableProperty]
-    private string _countersText = "—";
-
-    /// <summary>上下文占用。</summary>
-    [ObservableProperty]
-    private string _contextText = "—";
-
-    /// <summary>上下文占用比例（0~100），未知时为 0。</summary>
-    [ObservableProperty]
-    private double _contextPercent;
-
-    /// <summary>正在执行的动作。</summary>
-    [ObservableProperty]
-    private string? _currentAction;
-
-    /// <summary>最近一次错误。</summary>
-    [ObservableProperty]
-    private string? _lastError;
-
-    /// <summary>JSONL 日志路径。</summary>
-    [ObservableProperty]
-    private string? _logPath;
 
     /// <summary>调试模式的提示（开启了模拟服务或模拟游戏环境时），未开启时为 null。</summary>
     [ObservableProperty]
@@ -153,7 +93,7 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
 
     /// <summary>创建“开始”页。</summary>
     public RunViewModel(IWindowCatalog catalog, IPromptRepository prompts, SettingsService settings, SessionController session,
-        TelemetryHub hub, IClock clock, IMessenger messenger)
+        TelemetryHub hub, IClock clock, Translator translator, IMessenger messenger)
     {
         _catalog = catalog;
         _prompts = prompts;
@@ -161,12 +101,23 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
         _session = session;
         _hub = hub;
         _clock = clock;
+        _translator = translator;
         messenger.RegisterAll(this);
+        translator.LanguageChanged += (_, _) => OnLanguageChanged();
+        CaptureModes = DisplayNames.CaptureModes(translator);
 
+        // 界面上已不提供 WGC HDR，旧设置中的 WGC HDR 改回 WGC。
+        if (settings.Current.Capture.Mode == Core.Configuration.CaptureMode.WgcHdr)
+        {
+            settings.Current.Capture.Mode = Core.Configuration.CaptureMode.Wgc;
+            settings.RequestSave();
+        }
+
+        StateText = translator.Get("state.Ready");
         LoadGames(settings.Current.SelectedGame);
         RefreshWindows();
         UpdateDebugNotice(settings.Current.Debug);
-        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background, (_, _) => Poll(),
+        _ = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background, (_, _) => Poll(),
             Dispatcher.CurrentDispatcher);
     }
 
@@ -176,16 +127,33 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
     /// <summary>游戏配置。</summary>
     public ObservableCollection<string> Games { get; } = [];
 
-    /// <summary>最近的思考，最新的在前。</summary>
-    public ObservableCollection<ThoughtItem> Thoughts { get; } = [];
+    /// <summary>截图方式选项。</summary>
+    public IReadOnlyList<Option<CaptureMode>> CaptureModes { get; }
+
+    /// <summary>截图方式（直接读写当前设置）。</summary>
+    public CaptureMode CaptureMode
+    {
+        get => _settings.Current.Capture.Mode;
+        set
+        {
+            if (_settings.Current.Capture.Mode == value)
+            {
+                return;
+            }
+
+            _settings.Current.Capture.Mode = value;
+            OnPropertyChanged();
+            _settings.RequestSave();
+        }
+    }
 
     /// <summary>所选窗口的检查结果：可用时显示尺寸，不可用时显示原因。</summary>
     public string? WindowHint => SelectedWindow switch
     {
-        null when SimulateGame => "模拟游戏环境：可以不选窗口",
-        null => "没有选择窗口。请先打开游戏，再点击右侧的刷新按钮",
-        { IsUsable: true } window => $"可以使用 · {window.Size}",
-        { } window when SimulateGame => $"模拟游戏环境：只用于显示遮罩 · {window.Size}",
+        null when SimulateGame => _translator.Get("home.window.simulatedNone"),
+        null => _translator.Get("home.window.none"),
+        { IsUsable: true } window => _translator.Format("home.window.usable", window.Size),
+        { } window when SimulateGame => _translator.Format("home.window.simulated", window.Size),
         { } window => window.Error,
     };
 
@@ -215,7 +183,7 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
         Windows.Clear();
         foreach (var info in _catalog.List().OrderBy(info => info.Error is null ? 0 : 1).ThenBy(info => info.ProcessName))
         {
-            Windows.Add(new WindowItem(info));
+            Windows.Add(new WindowItem(info, _translator));
         }
 
         SelectedWindow = Windows.FirstOrDefault(item => item.Handle == previous) ?? FindPreferredWindow();
@@ -249,7 +217,7 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
             var info = _catalog.Describe(window.Handle);
             if (info?.Error is not null || info is null)
             {
-                ErrorMessage = info?.Error ?? "所选窗口已关闭";
+                ErrorMessage = info?.Error ?? _translator.Get("home.error.windowClosed");
                 RefreshWindows();
                 return;
             }
@@ -280,10 +248,9 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
         try
         {
             var outcome = await _session.RunAsync(game, instruction.Length > 0 ? instruction : null, handle);
-            LogPath = outcome.LogPath;
             if (outcome.End == SessionEnd.Failed)
             {
-                ErrorMessage = outcome.Error?.Message ?? "运行出错";
+                ErrorMessage = outcome.Error?.Message ?? _translator.Get("home.error.failed");
             }
         }
         catch (Exception exception)
@@ -332,21 +299,35 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
         }
     }
 
-    /// <summary>根据调试选项生成运行页顶部的提示。</summary>
+    /// <summary>切换语言：重新生成窗口列表、提示和状态文字。</summary>
+    private void OnLanguageChanged()
+    {
+        RefreshWindows();
+        OnPropertyChanged(nameof(WindowHint));
+        UpdateDebugNotice(_settings.Current.Debug);
+        _snapshotVersion = -1;
+        Poll();
+    }
+
+    /// <summary>根据调试选项生成 “开始” 页顶部的提示。</summary>
     private void UpdateDebugNotice(DebugSettings debug)
     {
         var parts = new List<string>();
         if (debug.MockModelServer)
         {
-            parts.Add($"模拟模型服务（{(debug.MockReasoning ? "reasoning" : "instant")}）");
+            parts.Add(_translator.Format("home.debug.mockServer", DisplayNames.Of(_translator, debug.MockReasoning
+                ? ModelMode.Reasoning
+                : ModelMode.Instant)));
         }
 
         if (debug.SimulateGame)
         {
-            parts.Add("模拟游戏环境（不检查窗口，不发送键鼠输入）");
+            parts.Add(_translator.Get("home.debug.simulateGame"));
         }
 
-        DebugNotice = parts.Count == 0 ? null : string.Join("；", parts) + "。可在设置页关闭。";
+        DebugNotice = parts.Count == 0
+            ? null
+            : _translator.Format("home.debug.notice", string.Join(_translator.Get("common.listSeparator"), parts));
     }
 
     /// <summary>重新载入游戏列表。</summary>
@@ -377,7 +358,7 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
             .FirstOrDefault();
     }
 
-    /// <summary>拉取遥测快照。</summary>
+    /// <summary>拉取遥测快照，更新状态文字和运行时长。</summary>
     private void Poll()
     {
         var snapshot = _hub.Snapshot();
@@ -385,81 +366,21 @@ public sealed partial class RunViewModel : ObservableObject, IRecipient<GamesCha
         {
             _snapshotVersion = snapshot.Version;
             _snapshot = snapshot;
-            Apply(snapshot);
+            var state = snapshot.Status.State;
+            StateText = snapshot.Session is null && state == AgentState.Stopped
+                ? _translator.Get("state.Ready")
+                : DisplayNames.Of(_translator, state);
+            StateBrush = BrushOf(state);
         }
-
-        UpdateStateDetail();
-    }
-
-    /// <summary>把快照映射到界面属性。</summary>
-    private void Apply(TelemetrySnapshot snapshot)
-    {
-        var state = snapshot.Status.State;
-        StateText = snapshot.Session is null && state == AgentState.Stopped ? ReadyText : DisplayNames.Of(state);
-        StateBrush = BrushOf(state);
-        if (snapshot.Session is { } session)
-        {
-            SessionText = $"{session.Game} · {DisplayNames.Of(session.Mode)} · {session.ApiUrl}";
-            LogPath = session.LogPath;
-        }
-
-        var counters = snapshot.Counters;
-        CountersText = SnapshotText.Counters(counters);
-        StepsText = counters.Steps.ToString("N0");
-        StepsDetail = snapshot.Session is null
-            ? "还没有开始"
-            : $"执行 {counters.Executed} · 思考 {counters.ReasoningRounds} · 错误 {counters.InferenceErrors}";
-
-        var endToEnd = snapshot.Metrics.GetValueOrDefault(TelemetryMetric.EndToEnd);
-        LatencyText = endToEnd is null ? "—" : $"{SnapshotText.Ms(endToEnd.Last)} ms";
-        LatencyDetail = endToEnd is null
-            ? "截图到动作开始"
-            : $"中位数 {SnapshotText.Ms(endToEnd.P50)} ms" +
-              (snapshot.ObservationRateHz is { } rate ? $" · {rate:F1} 次/秒" : string.Empty);
-
-        var context = snapshot.Context;
-        ContextText = SnapshotText.Context(context);
-        ContextPercent = Math.Clamp((context.Fill ?? 0) * 100, 0, 100);
-        ContextPercentText = context.Fill is null ? "—" : $"{ContextPercent:F0}%";
-
-        CurrentAction = snapshot.CurrentAction is { } action ? $"#{snapshot.CurrentActionIndex} {action}" : null;
-        LastError = snapshot.LastError;
-
-        // 思考没有变化时不重建列表（保留滚动位置）。
-        var newest = snapshot.Thoughts.Count > 0 ? snapshot.Thoughts[0] : null;
-        if (newest == _newestThought && snapshot.Thoughts.Count == Thoughts.Count)
-        {
-            return;
-        }
-
-        _newestThought = newest;
-        Thoughts.Clear();
-        foreach (var thought in snapshot.Thoughts)
-        {
-            var time = DateTimeOffset.FromUnixTimeMilliseconds((long)(thought.ReceivedAtUnix * 1000)).LocalDateTime;
-            Thoughts.Add(new ThoughtItem($"#{thought.ObservationIndex} · {time:HH:mm:ss}", thought.Text));
-        }
-    }
-
-    /// <summary>状态的持续时长、倒计时和运行时长，每次轮询都更新。</summary>
-    private void UpdateStateDetail()
-    {
-        if (_snapshot is not { } snapshot)
-        {
-            return;
-        }
-
-        var detail = SnapshotText.StateDetail(snapshot, _clock.UnixNow, _clock.Now);
-        StateDetail = detail ?? (IsRunning ? null : IdleHint);
 
         // 运行时长只在运行中走动，停止后保留最后的值。
-        if (IsRunning && snapshot.SessionStartedUnix is { } started)
+        if (IsRunning && _snapshot?.SessionStartedUnix is { } started)
         {
             ElapsedText = SnapshotText.Duration(_clock.UnixNow - started);
         }
     }
 
-    /// <summary>运行状态对应的画刷（冻结后缓存，所有界面线程共用）。</summary>
+    /// <summary>运行状态对应的画刷（冻结后缓存）。</summary>
     private static Brush BrushOf(AgentState state)
     {
         var color = SnapshotText.StateColor(state);

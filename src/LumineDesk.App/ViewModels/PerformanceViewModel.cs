@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LumineDesk.App.Localization;
 using LumineDesk.Core.Telemetry;
 
 namespace LumineDesk.App.ViewModels;
@@ -12,6 +13,9 @@ public sealed partial class PerformanceViewModel : ObservableObject
 {
     /// <summary>遥测汇总。</summary>
     private readonly TelemetryHub _hub;
+
+    /// <summary>翻译。</summary>
+    private readonly Translator _translator;
 
     /// <summary>已显示的快照版本。</summary>
     private long _version = -1;
@@ -33,13 +37,21 @@ public sealed partial class PerformanceViewModel : ObservableObject
     private string _overBudgetText = "—";
 
     /// <summary>创建性能统计页。</summary>
-    public PerformanceViewModel(TelemetryHub hub)
+    public PerformanceViewModel(TelemetryHub hub, Translator translator)
     {
         _hub = hub;
+        _translator = translator;
         foreach (var metric in Enum.GetValues<TelemetryMetric>())
         {
-            Metrics.Add(new MetricRow(metric));
+            Metrics.Add(new MetricRow(metric, translator));
         }
+
+        // 切换语言：暂停和交接统计按新语言重新生成。
+        translator.LanguageChanged += (_, _) =>
+        {
+            _version = -1;
+            Poll();
+        };
 
         Poll();
         new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => Poll(),
@@ -83,7 +95,8 @@ public sealed partial class PerformanceViewModel : ObservableObject
         Pauses.Clear();
         foreach (var (state, pause) in snapshot.Pauses.OrderBy(pair => pair.Key))
         {
-            Pauses.Add(new StatRow(DisplayNames.Of(state), $"{pause.Count} 次 · {pause.TotalSeconds:F1} 秒"));
+            Pauses.Add(new StatRow(DisplayNames.Of(_translator, state),
+                _translator.Format("performance.pauseValue", pause.Count, pause.TotalSeconds)));
         }
 
         Continuity.Clear();

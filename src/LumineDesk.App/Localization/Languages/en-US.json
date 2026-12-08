@@ -1,0 +1,392 @@
+{
+  "code": "en-US",
+  "name": "English",
+  "strings": {
+    "app": {
+      "alreadyRunning": "LumineDesk is already running."
+    },
+    "captureMode": {
+      "BitBlt": "BitBlt",
+      "DwmSharedSurface": "DWM shared surface",
+      "Wgc": "WGC"
+    },
+    "common": {
+      "listSeparator": "; "
+    },
+    "continuityMode": {
+      "Adaptive": "Adaptive (extend by screen feedback)",
+      "Default": "Default (release movement keys)"
+    },
+    "home": {
+      "capture": {
+        "hint": "WGC works in most cases; try BitBlt if the capture is black",
+        "title": "Capture method"
+      },
+      "debug": {
+        "mockServer": "simulated model server ({0})",
+        "notice": "Using {0}. You can turn this off in Settings.",
+        "simulateGame": "simulated game (no window check, no keyboard or mouse input)",
+        "title": "Debug mode"
+      },
+      "error": {
+        "failed": "The run failed",
+        "title": "Cannot run",
+        "windowClosed": "The selected window has been closed"
+      },
+      "start": "Start",
+      "step1": {
+        "title": "Choose a game"
+      },
+      "step2": {
+        "hint": "Run the game in windowed mode with a 1920×1080 game area.",
+        "refresh": "Refresh window list",
+        "title": "Choose the game window"
+      },
+      "step3": {
+        "hint": "Leave empty to use the default task from the prompt.",
+        "placeholder": "For example: follow the main story and explore the map",
+        "title": "Tell the AI what to do"
+      },
+      "stop": "Stop",
+      "stopHint": "While running, press Ctrl+F12 in the game to stop",
+      "window": {
+        "dpiUnaware": "not DPI aware",
+        "none": "No window selected. Start the game, then click the refresh button.",
+        "simulated": "Simulated game: used only for the overlay · {0}",
+        "simulatedNone": "Simulated game: a window is optional",
+        "usable": "Ready to use · {0}"
+      }
+    },
+    "log": {
+      "appLog": "App logs",
+      "appLogHint": "Open the app log folder",
+      "autoScroll": "Auto scroll",
+      "clear": "Clear",
+      "clearHint": "Clears this view only; log files are kept",
+      "empty": "No log entries yet",
+      "runLog": "Run logs",
+      "runLogHint": "Open the folder with the JSONL log of each run",
+      "warningsOnly": "Warnings and errors only"
+    },
+    "metric": {
+      "ActionOverrun": "Action overrun",
+      "ActionSlices": "Action execution",
+      "EndToEnd": "End to end",
+      "FrameEncode": "JPEG encode",
+      "FrameResize": "Resize",
+      "GpuWall": "GPU",
+      "Inference": "Inference round trip",
+      "ModelLatency": "Model latency",
+      "Network": "Network",
+      "ObservationAge": "Frame age",
+      "QueueWait": "Waiting to execute",
+      "RequestEncode": "Serialize",
+      "ResponseDecode": "Response decode",
+      "ServerTotal": "Server total",
+      "SliceDeviation": "Slice deviation"
+    },
+    "modelMode": {
+      "Instant": "Instant",
+      "Reasoning": "Adaptive Thinking"
+    },
+    "nav": {
+      "home": "Start",
+      "log": "Log",
+      "performance": "Performance",
+      "prompts": "Prompts",
+      "records": "Records",
+      "settings": "Settings"
+    },
+    "overlay": {
+      "breakdown": {
+        "budget": "Inference over 200 ms: {0} · action overrun {1} · slice deviation P95 {2}",
+        "encode": "Encode {0} · resize {1} · serialize {2}",
+        "endToEnd": "End to end {0}",
+        "inference": "Inference {0}",
+        "server": "Server {0} · GPU {1} · network {2}"
+      },
+      "continuity": "Handoff: {0}",
+      "health": {
+        "ContextReset": "Reset",
+        "FocusLost": "Focus lost",
+        "RetryBackoff": "Retry wait",
+        "UserTakeover": "Takeover",
+        "pause": "{0} {1}× {2:F1} s",
+        "pauseNone": "{0} 0×",
+        "summary": "Frame age {0} ms · invalid actions in a row {1} · inference errors {2}"
+      },
+      "hotkeys": "Ctrl+F11 hidden / compact / detailed · Ctrl+F12 stop",
+      "latency": "End to end {0} ms · inference {1} ms",
+      "mouse": "+mouse",
+      "noThought": "(no reasoning yet)",
+      "progress": "Steps {0} · Running {1} · Observing {2} (target 5 Hz)",
+      "reasoning": "Reasoning",
+      "section": {
+        "action": "Action",
+        "context": "Context",
+        "health": "Health",
+        "latency": "Latency"
+      },
+      "sparkline": "End to end, last {0} steps; dashed line 200 ms, top {1:F0} ms",
+      "stats": "{0} (P50 {1} / P95 {2} / Max {3})",
+      "thinking": "{0} steps since last reasoning",
+      "thinkingForce": "{0} steps since last reasoning · forced in about {1} steps",
+      "thoughtTitle": "Reasoning #{0} · {1:F0} s ago"
+    },
+    "overlayDock": {
+      "BottomLeft": "Bottom left",
+      "BottomRight": "Bottom right",
+      "OutsideRight": "Outside, right of window",
+      "TopLeft": "Top left",
+      "TopRight": "Top right"
+    },
+    "overlayMode": {
+      "Compact": "Compact",
+      "Detailed": "Detailed",
+      "Hidden": "Hidden"
+    },
+    "performance": {
+      "continuity": {
+        "hint": "How often each adaptive handoff result occurred",
+        "title": "Action handoff"
+      },
+      "endToEnd": {
+        "hint": "From screenshot to action start",
+        "title": "End to end (median)"
+      },
+      "eventsHint": "Pause details are written to the .events.jsonl file next to the run log.",
+      "inference": {
+        "hint": "From request sent to reply received",
+        "title": "Inference (median)"
+      },
+      "metrics": {
+        "hint": "In milliseconds, over the last 200 steps.",
+        "last": "Last",
+        "max": "Max",
+        "stage": "Stage",
+        "title": "Pipeline timing"
+      },
+      "overBudget": {
+        "hint": "Share of inference over 200 ms",
+        "title": "Slow inference"
+      },
+      "pauseValue": "{0} times · {1:F1} s",
+      "pauses": {
+        "hint": "Count and duration of takeovers, focus loss and retry waits",
+        "title": "Pauses"
+      },
+      "rate": {
+        "hint": "Target 5 per second",
+        "title": "Observation rate",
+        "unit": " /s"
+      }
+    },
+    "prompts": {
+      "customized": "Customized",
+      "discard": "Discard",
+      "editor": {
+        "hint": "Tell the AI what game this is and how to play it. <instruction> is replaced with the task from the Start page.",
+        "title": "Game prompt"
+      },
+      "gameLocked": "Save or discard your changes before switching games",
+      "message": {
+        "created": "Created {0} (language: {1})",
+        "deleted": "Deleted {0}",
+        "exists": "{0} already exists",
+        "nameRequired": "Enter a game name",
+        "previewFailed": "Cannot build the preview: {0}",
+        "restored": "Restored the built-in version",
+        "saved": "Saved",
+        "savedOverride": "Saved. Your version will be used when running.",
+        "usingDefault": "Using the built-in version",
+        "usingOverride": "Using your version"
+      },
+      "new": {
+        "create": "Create",
+        "hint": "Uses the current text as a template",
+        "placeholder": "Game name: letters, digits, underscores; ending in _en uses English endings",
+        "title": "Add a game"
+      },
+      "preview": {
+        "hint": "The full text sent to the model (read only). Switch the server mode and use a sample reasoning history length.",
+        "mode": "Server mode",
+        "rounds": "Rounds",
+        "roundsHint": "Sample history_rounds value (reported by the server when running)",
+        "title": "Final preview"
+      },
+      "restore": "Restore default",
+      "restoreHint": "Removes your changes and restores the built-in version; games you created are deleted",
+      "save": "Save",
+      "unsaved": "Unsaved"
+    },
+    "records": {
+      "column": {
+        "action": "Action",
+        "age": "Age",
+        "endToEnd": "E2E",
+        "inference": "Infer.",
+        "reasoning": "Reasoned",
+        "server": "Server",
+        "status": "Status",
+        "step": "Step",
+        "thought": "Reasoning",
+        "time": "Time"
+      },
+      "detail": {
+        "action": "Action: {0}",
+        "continuity": "Handoff: {0}",
+        "error": "Error: {0}",
+        "hint": "Click a row to see its full reasoning, action and error.",
+        "thought": "Reasoning: {0}",
+        "title": "Details"
+      },
+      "empty": "No records yet. Once a run starts, every step appears here.",
+      "filter": {
+        "all": "All",
+        "dropped": "Dropped / interrupted",
+        "error": "Errors",
+        "executed": "Executed",
+        "reasoning": "With reasoning"
+      },
+      "search": "Search reasoning, actions or errors",
+      "status": {
+        "cancelled": "Cancelled",
+        "discarded": "Discarded",
+        "empty_action": "Invalid action",
+        "executed": "Executed",
+        "failed": "Failed",
+        "inference_error": "Infer. error",
+        "interrupted": "Interrupted"
+      }
+    },
+    "settings": {
+      "autoSave": "Settings are saved automatically. Changes apply the next time you start, not to a run in progress.",
+      "debug": {
+        "hint": "Try a run without a model server or game, to check the interface",
+        "mockReasoning": {
+          "hint": "On: reasoning mode. Off: instant mode.",
+          "title": "Simulated server outputs reasoning"
+        },
+        "mockServer": {
+          "hint": "Generates replies, reasoning, timings and token counts, with occasional latency spikes, 503 errors and invalid output. With a real game, the random actions are sent to the game window.",
+          "title": "Use a simulated model server"
+        },
+        "simulateGame": {
+          "hint": "Frames are generated and input is only recorded, not sent. No window size check, no mouse confinement, no pointer setting changes. \"When I move the mouse\" still applies; set it to \"Keep playing\" if needed.",
+          "title": "Use a simulated game"
+        },
+        "title": "Debug mode"
+      },
+      "language": {
+        "hint": "Display language, applied immediately",
+        "system": "Use system setting",
+        "title": "Language"
+      },
+      "overlay": {
+        "dock": {
+          "hint": "Where the panel is placed",
+          "title": "Position"
+        },
+        "mode": {
+          "hint": "Shows the AI's status and reasoning over the game; press Ctrl+F11 to switch",
+          "title": "Content"
+        },
+        "opacity": {
+          "hint": "The panel never blocks clicks and never appears in screenshots",
+          "title": "Background opacity"
+        }
+      },
+      "run": {
+        "advanced": {
+          "hint": "Model input size, action handoff, run log folder",
+          "title": "Advanced"
+        },
+        "continuity": {
+          "hint": "What happens to held movement keys between batches",
+          "title": "Action handoff"
+        },
+        "frameSize": {
+          "hint": "Screenshots are scaled down to fit before sending, e.g. 1280x720",
+          "title": "Maximum model input size"
+        },
+        "logDirectory": {
+          "hint": "JSONL records of each run; relative to the program folder",
+          "title": "Run log folder"
+        },
+        "maxExtension": {
+          "hint": "0 to 250",
+          "title": "Maximum adaptive extension (ms)"
+        },
+        "maxSteps": {
+          "hint": "Stops automatically when reached; 0 means no limit",
+          "title": "Maximum steps"
+        },
+        "takeover": {
+          "hint": "Whether the AI pauses and lets you take control",
+          "title": "When I move the mouse"
+        },
+        "visualFeedback": "Use screen changes for adaptive handoff"
+      },
+      "section": {
+        "developer": "Developer",
+        "general": "General",
+        "overlay": "In-game info panel",
+        "run": "Running",
+        "server": "Model server"
+      },
+      "server": {
+        "apiKey": {
+          "hint": "Optional. Stored encrypted on this PC for the current Windows user only",
+          "title": "API key"
+        },
+        "check": {
+          "button": "Test",
+          "hint": "Reads the server configuration to confirm the address and key work",
+          "title": "Test connection"
+        },
+        "checking": "Connecting…",
+        "failed": "Failed: {0}",
+        "mockPrefix": "Simulated server · ",
+        "model": {
+          "hint": "The model field in requests",
+          "title": "Model name"
+        },
+        "request": {
+          "hint": "Maximum output length and timeout; usually no need to change",
+          "maxTokens": "Maximum output length (max_tokens)",
+          "timeout": "Request timeout (seconds)",
+          "title": "Request options"
+        },
+        "url": {
+          "hint": "The server root, or the full /v1/chat/completions address",
+          "title": "Server address"
+        }
+      }
+    },
+    "snapshot": {
+      "actionFrames": "Action history {0}/{1} frames",
+      "completionTokens": "Output {0}",
+      "historyRounds": "Reasoning history {0}/{1} rounds",
+      "promptTokens": "Input {0:N0} tokens",
+      "promptTokensOf": "Input {0:N0} / {1:N0} tokens",
+      "remaining": "{0:F1} s left",
+      "seconds": "{0:F1} s"
+    },
+    "state": {
+      "ContextReset": "Resetting context",
+      "Failed": "Error",
+      "FocusLost": "Paused: game lost focus",
+      "Ready": "Ready",
+      "Refocusing": "Switching back to the game",
+      "RetryBackoff": "Waiting to retry",
+      "Running": "Running",
+      "Starting": "Starting",
+      "Stopped": "Stopped",
+      "UserTakeover": "Paused: you took over"
+    },
+    "takeoverMode": {
+      "Ignore": "Keep playing",
+      "PauseThenResume": "Pause, resume after 750 ms idle"
+    }
+  }
+}

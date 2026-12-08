@@ -114,6 +114,11 @@
     <Error Condition="'@(_FullSdkProjection)' == ''" Text="发布文件中没有 Microsoft.Windows.SDK.NET.dll，无法替换" />
   </Target>
 
+  <!-- 界面语言包（JSON），嵌入程序集；新增语言只需在 Localization\Languages 下添加文件 -->
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\Languages\*.json" LogicalName="LumineDesk.Languages.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- 原版内置提示词，原样复制到输出目录的 prompts\ 下 -->
   <ItemGroup>
     <None Include="..\..\prompts\**\*.txt" Link="prompts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

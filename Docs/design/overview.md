@@ -122,6 +122,7 @@ LumineDesk.slnx
 │  │   └─ Win32GameEnvironment
 │  └─ LumineDesk.App
 │      ├─ Views/ ViewModels/   主窗口（左侧菜单 + 右侧页面）：开始、运行记录、性能统计、提示词、日志、设置
+│      ├─ Localization/        Translator、LanguagePack、TrExtension；Languages/*.json 语言包（嵌入资源）
 │      ├─ Overlay/             OverlayWindow、OverlayViewModel、OverlayController、OverlayPlacement
 │      ├─ Services/            SettingsService、SessionController、ProcessSafety
 │      ├─ Logging/             UiLogBuffer、UiLogSink（Serilog → 界面）
@@ -212,7 +213,7 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 ### 5.2 游戏窗口与截图
 
 - **选择窗口**：列出可见的顶层窗口，显示图标、标题、进程名、客户区物理尺寸和所在显示器的 DPI，也可以用“拾取”按钮点击目标窗口。保存进程名和窗口类名，下次自动匹配，并据此选中对应的游戏配置。
-- **四种模式**：BitBlt、DwmGetDxSharedSurface、**WGC（默认）**、WGC-HDR（HDR 转 SDR 的 compute shader 沿用 BGI 的做法）。
+- **四种模式**：BitBlt、DwmGetDxSharedSurface、**WGC（默认）**、WGC-HDR（HDR 转 SDR 的 compute shader 沿用 BGI 的做法）。界面只提供前三种，WGC-HDR 保留实现但不在界面上提供。
 - **只截客户区**：WGC 和 DWM 用 `CopySubresourceRegion` 在 GPU 上裁出客户区，BitBlt 直接以客户区为源。不再像原版那样截整个显示器再裁剪。
 - **画面中必须带鼠标指针（一致性关键点）**：原版以 `cursor_capture=True` 截取显示器，模型训练时看到的画面带有指针。WGC 打开 `IsCursorCaptureEnabled`；BitBlt 和 DWM 模式在 CPU 上用 `GetCursorInfo` + `DrawIconEx` 把指针画到帧上，指针隐藏时不画。BGI 默认关闭指针，这里不能沿用。
 
@@ -301,18 +302,23 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 - **设置**：界面线程直接修改当前设置，500 ms 防抖后原子写盘。开始运行时深拷贝一份快照交给会话，运行中修改设置不影响正在运行的会话。设置文件损坏时另存为 `.broken`，然后使用默认值。
 - **兜底还原**：启动时按备份还原上次异常退出遗留的指针设置。进程退出或出现未处理异常时，解除 ClipCursor 并还原指针设置。关闭主窗口时先请求停止，最多等待 5 秒让会话收尾。
 - **Ctrl+F12**：在程序整个生命周期内轮询（与原版相同），只在有会话运行时停止它。
-- **主窗口**：WPF-UI 的 `FluentWindow` + `NavigationView`（与 BGI 相同的形式），左侧菜单，右侧显示页面；标题栏右侧常驻运行状态和运行时长。页面与 ViewModel 都是单例，由 `ServiceProviderPageProvider` 从容器中取出，切换页面后保留输入和滚动位置。各页面独立拉取快照（“开始”页 100 ms，其余 250 ms），互不依赖。
+- **主窗口**：WPF-UI 的 `FluentWindow` + `NavigationView`（与 BGI 相同的形式），默认 960×640（最小 800×540），左侧菜单，右侧显示页面；标题栏右侧常驻运行状态和运行时长。页面与 ViewModel 都是单例，由 `ServiceProviderPageProvider` 从容器中取出，切换页面后保留输入和滚动位置。各页面独立拉取快照（“开始”页 100 ms，其余 250 ms），互不依赖。
 
   | 菜单 | 页面 | 内容 |
   |---|---|---|
-  | 开始 | `HomePage` / `RunViewModel` | 运行状态与开始/停止、关键数字（步数、运行时长、端到端耗时、上下文占用）、三步准备（游戏、窗口、任务）、AI 的思考 |
+  | 开始 | `HomePage` / `RunViewModel` | 三步准备（游戏；窗口与截图方式；任务）、开始/停止。运行状态在标题栏，数字和思考在其他页面与遮罩 |
   | 运行记录 | `RecordsPage` / `DetailsViewModel` | 最近 2000 步的表格，见第 6 节末尾 |
   | 性能统计 | `PerformancePage` / `PerformanceViewModel` | 关键指标、全链路各阶段耗时表、暂停与动作交接统计 |
   | 提示词 | `PromptsPage` / `PromptsViewModel` | 编辑游戏提示词、预览最终 system prompt、新建游戏 |
   | 日志 | `LogPage` / `LogViewModel` | 程序日志（可只看警告和错误、自动滚动），打开程序日志和执行日志的文件夹 |
-  | 设置（菜单底部） | `SettingsPage` / `SettingsViewModel` | 按 Windows 11 设置页的样式分组：模型服务、运行、游戏内信息窗（遮罩）、开发者（调试模式） |
+  | 设置（菜单底部） | `SettingsPage` / `SettingsViewModel` | 按 Windows 11 设置页的样式分组：常规（界面语言）、模型服务、运行、游戏内信息窗（遮罩，默认停靠客户区左下角）、开发者（调试模式） |
 
-- **“开始”页**：窗口列表显示客户区物理尺寸、缩放比例和不可用的原因，所选窗口的检查结果显示在下拉框下方，不可用的窗口不能开始。选择游戏后带出该游戏的指令，并按进程名或上次的窗口自动选择窗口。开始时记住窗口和指令。
+- **“开始”页**：窗口列表显示客户区物理尺寸、缩放比例和不可用的原因，所选窗口的检查结果显示在下拉框下方，不可用的窗口不能开始。选择游戏后带出该游戏的指令，并按进程名或上次的窗口自动选择窗口。开始时记住窗口和指令。截图方式放在第 2 步（窗口）中，界面只提供 WGC / BitBlt / DWM 共享表面；WGC-HDR 仍保留在 Platform 中，但不在界面上提供，旧设置中的 WGC-HDR 打开时改为 WGC。
+- **界面语言**：支持简体中文和英文，设置页“常规”中切换，立即生效（不用重启）；默认跟随系统（中文系统用中文，其他用英文），保存在 `AppSettings.Language`（null 表示跟随系统）。
+  - 语言包是 `Localization/Languages/<语言代码>.json`，作为嵌入资源打包；格式为 `{ "code", "name", "strings": { 嵌套对象 } }`，嵌套的键按点号展平（如 `home.step1.title`）。增加语言只需放入新的 JSON 文件。
+  - `Translator`（单例，组合根创建后放入应用资源）按键取译文，当前语言没有时回退到中文，仍没有时显示键本身并记录到 `MissingKeys`（测试断言为空）。格式参数用 `string.Format`，按当前语言的区域性格式化。
+  - XAML 用 `{l:Tr 键}`，绑定到 `Translator` 的索引器，切换语言时自动刷新；ViewModel 中由构造函数注入 `Translator`，订阅 `LanguageChanged` 重新生成文字。
+  - 只翻译 App 层的界面文字；Core / Platform 产生的消息（窗口检查结果、异常信息等）、日志和 JSONL 记录保持原样。
 - **提示词页**：有未保存的修改时不能切换游戏。可以预览拼接后的 system prompt：模式可选，`<history_rounds>` 用示例值代替。
 
 ### 5.9 调试模式（模拟服务与模拟游戏环境）
@@ -335,7 +341,7 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 
 - WPF 无边框窗口，带 `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW`，鼠标点击穿透，永远不抢焦点。焦点判断依赖 `GetForegroundWindow() == 游戏窗口`，被遮罩抢走焦点就会误判。
 - `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`：遮罩不进入任何截图。
-- 跟随游戏窗口的位置，可以停靠在客户区内的四个角，也可以停靠在窗口外右侧（放不下时退回客户区右上角）。跟随的窗口：有会话时为会话绑定的窗口，没有会话时为“开始”页选中的窗口，因此会话未启动或启动失败（例如连不上模型服务）时也能在游戏上看到状态和错误。只在该窗口位于前台时显示并置顶，其他时候隐藏（避免盖住别的程序）。Ctrl+F11 在“隐藏 / 简洁 / 详细”三档之间切换，与 Ctrl+F12 一样轮询按键状态，不拦截游戏的按键。
+- 跟随游戏窗口的位置，可以停靠在客户区内的四个角（默认左下角），也可以停靠在窗口外右侧（放不下时退回客户区右上角）。跟随的窗口：有会话时为会话绑定的窗口，没有会话时为“开始”页选中的窗口，因此会话未启动或启动失败（例如连不上模型服务）时也能在游戏上看到状态和错误。只在该窗口位于前台时显示并置顶，其他时候隐藏（避免盖住别的程序）。Ctrl+F11 在“隐藏 / 简洁 / 详细”三档之间切换，与 Ctrl+F12 一样轮询按键状态，不拦截游戏的按键。
 - 位置用 `SetWindowPos` 以物理像素设置（`SWP_NOACTIVATE`），只在位置变化时调用。
 
 **刷新机制**：`TelemetryHub` 实现 `IAgentMonitor`，在每条记录、每批动作开始和状态变化时，在一把短锁内更新计数和滑动窗口（不保留记录的引用）。界面和遮罩用 `DispatcherTimer` 每 100 ms 调用一次 `Snapshot()`，得到不可变的 `TelemetrySnapshot`；版本号没变就跳过。热路径不碰 Dispatcher。

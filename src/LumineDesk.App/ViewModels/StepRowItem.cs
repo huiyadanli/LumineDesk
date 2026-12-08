@@ -1,10 +1,12 @@
+using LumineDesk.App.Localization;
 using LumineDesk.Core.Telemetry;
 
 namespace LumineDesk.App.ViewModels;
 
-/// <summary>详情表中的一行（预先格式化好的文本）。</summary>
+/// <summary>详情表中的一行（文字在创建时按当前语言生成，切换语言后整表重建）。</summary>
 /// <param name="Row">步骤摘要。</param>
-public sealed record StepRowItem(StepRow Row)
+/// <param name="Translator">翻译。</param>
+public sealed record StepRowItem(StepRow Row, Translator Translator)
 {
     /// <summary>观察序号。</summary>
     public int Index => Row.ObservationIndex;
@@ -17,16 +19,11 @@ public sealed record StepRowItem(StepRow Row)
     /// <summary>状态（原始值，与 JSONL 的 action_status 相同）。</summary>
     public string Status => Row.Status;
 
-    /// <summary>状态的中文显示名，未知的状态原样显示。</summary>
+    /// <summary>状态的显示名，未知的状态原样显示。</summary>
     public string StatusText => Row.Status switch
     {
-        "executed" => "已执行",
-        "discarded" => "已丢弃",
-        "cancelled" => "已中断",
-        "interrupted" => "已中断",
-        "inference_error" => "推理出错",
-        "empty_action" => "无效动作",
-        "failed" => "失败",
+        "executed" or "discarded" or "cancelled" or "interrupted" or "inference_error" or "empty_action" or "failed" =>
+            Translator.Get($"records.status.{Row.Status}"),
         _ => Row.Status,
     };
 
@@ -56,9 +53,9 @@ public sealed record StepRowItem(StepRow Row)
 
     /// <summary>选中行的完整内容。</summary>
     public string Detail =>
-        $"#{Row.ObservationIndex} · {Time} · {StatusText}（{Row.Status}）\n" +
-        $"动作：{Row.Action}\n" +
-        (Row.ContinuityReason is { } reason ? $"交接：{reason}\n" : string.Empty) +
-        (Row.Error is { } error ? $"错误：{error}\n" : string.Empty) +
-        (Row.Thought.Length > 0 ? $"思考：{Row.Thought}" : string.Empty);
+        $"#{Row.ObservationIndex} · {Time} · {StatusText} ({Row.Status})\n" +
+        Translator.Format("records.detail.action", Row.Action) + "\n" +
+        (Row.ContinuityReason is { } reason ? Translator.Format("records.detail.continuity", reason) + "\n" : string.Empty) +
+        (Row.Error is { } error ? Translator.Format("records.detail.error", error) + "\n" : string.Empty) +
+        (Row.Thought.Length > 0 ? Translator.Format("records.detail.thought", Row.Thought) : string.Empty);
 }

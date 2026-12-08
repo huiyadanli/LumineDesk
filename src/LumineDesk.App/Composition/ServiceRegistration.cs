@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using LumineDesk.App.Localization;
 using LumineDesk.App.Logging;
 using LumineDesk.App.Overlay;
 using LumineDesk.App.Services;
@@ -58,6 +59,7 @@ public static class ServiceRegistration
         // App：应用服务、ViewModel 与窗口。
         services.AddSingleton<IMessenger>(new StrongReferenceMessenger());
         services.AddSingleton<SettingsService>();
+        services.AddSingleton(provider => Translator.LoadBuiltIn(provider.GetRequiredService<SettingsService>().Current.Language));
         services.AddSingleton<SessionController>();
         services.AddSingleton<ProcessSafety>();
         services.AddSingleton<FolderLauncher>();

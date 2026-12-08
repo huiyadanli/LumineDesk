@@ -1,96 +1,59 @@
+using LumineDesk.App.Localization;
 using LumineDesk.Core.Configuration;
 using LumineDesk.Core.Ports;
 using LumineDesk.Core.Telemetry;
 
 namespace LumineDesk.App.ViewModels;
 
-/// <summary>枚举的中文显示名。</summary>
+/// <summary>
+/// 枚举的显示名与下拉选项。译文键为 “分组.枚举名”，例如 <c>state.Running</c>、<c>captureMode.Wgc</c>。
+/// </summary>
 public static class DisplayNames
 {
     /// <summary>运行状态。</summary>
-    public static string Of(AgentState state) => state switch
-    {
-        AgentState.Starting => "准备中",
-        AgentState.Running => "运行中",
-        AgentState.UserTakeover => "暂停：用户接管",
-        AgentState.Refocusing => "正在切回游戏",
-        AgentState.FocusLost => "暂停：游戏失焦",
-        AgentState.RetryBackoff => "重试退避",
-        AgentState.ContextReset => "重置上下文",
-        AgentState.Stopped => "已停止",
-        AgentState.Failed => "出错",
-        _ => state.ToString(),
-    };
+    public static string Of(Translator translator, AgentState state) => translator.Get($"state.{state}");
 
     /// <summary>耗时阶段。</summary>
-    public static string Of(TelemetryMetric metric) => metric switch
-    {
-        TelemetryMetric.ObservationAge => "截图帧龄",
-        TelemetryMetric.FrameResize => "缩放",
-        TelemetryMetric.FrameEncode => "JPEG 编码",
-        TelemetryMetric.RequestEncode => "请求序列化",
-        TelemetryMetric.Network => "网络与排队",
-        TelemetryMetric.ServerTotal => "服务端总计",
-        TelemetryMetric.ModelLatency => "模型耗时",
-        TelemetryMetric.GpuWall => "GPU",
-        TelemetryMetric.ResponseDecode => "响应解析",
-        TelemetryMetric.Inference => "推理往返",
-        TelemetryMetric.QueueWait => "等待执行",
-        TelemetryMetric.ActionSlices => "动作执行",
-        TelemetryMetric.ActionOverrun => "动作超时",
-        TelemetryMetric.EndToEnd => "端到端",
-        TelemetryMetric.SliceDeviation => "切片偏差",
-        _ => metric.ToString(),
-    };
+    public static string Of(Translator translator, TelemetryMetric metric) => translator.Get($"metric.{metric}");
 
     /// <summary>服务端模式。</summary>
-    public static string Of(ModelMode mode) => mode == ModelMode.Reasoning ? "Adaptive Thinking" : "Instant";
+    public static string Of(Translator translator, ModelMode mode) => translator.Get($"modelMode.{mode}");
 
-    /// <summary>截图方式。</summary>
-    public static IReadOnlyList<Option<CaptureMode>> CaptureModes { get; } =
-    [
-        new(CaptureMode.Wgc, "WGC（推荐）"),
-        new(CaptureMode.WgcHdr, "WGC HDR"),
-        new(CaptureMode.BitBlt, "BitBlt"),
-        new(CaptureMode.DwmSharedSurface, "DWM 共享表面"),
-    ];
+    /// <summary>
+    /// 截图方式。WGC HDR 不在界面上提供（Core 和 Platform 仍保留实现）；设置中残留的 WGC HDR 由 “开始” 页改回 WGC。
+    /// </summary>
+    public static IReadOnlyList<Option<CaptureMode>> CaptureModes(Translator translator) =>
+        Options(translator, "captureMode", CaptureMode.Wgc, CaptureMode.BitBlt, CaptureMode.DwmSharedSurface);
 
     /// <summary>人手接管。</summary>
-    public static IReadOnlyList<Option<UserTakeoverMode>> TakeoverModes { get; } =
-    [
-        new(UserTakeoverMode.PauseThenResume, "暂停，空闲 750 ms 后恢复"),
-        new(UserTakeoverMode.Ignore, "不影响模拟操作"),
-    ];
+    public static IReadOnlyList<Option<UserTakeoverMode>> TakeoverModes(Translator translator) =>
+        Options(translator, "takeoverMode", UserTakeoverMode.PauseThenResume, UserTakeoverMode.Ignore);
 
     /// <summary>动作交接。</summary>
-    public static IReadOnlyList<Option<ContinuityMode>> ContinuityModes { get; } =
-    [
-        new(ContinuityMode.Default, "默认（批次结束松开移动键）"),
-        new(ContinuityMode.Adaptive, "自适应（按画面反馈延长）"),
-    ];
+    public static IReadOnlyList<Option<ContinuityMode>> ContinuityModes(Translator translator) =>
+        Options(translator, "continuityMode", ContinuityMode.Default, ContinuityMode.Adaptive);
 
     /// <summary>遮罩显示档位。</summary>
-    public static IReadOnlyList<Option<OverlayMode>> OverlayModes { get; } =
-    [
-        new(OverlayMode.Hidden, "隐藏"),
-        new(OverlayMode.Compact, "简洁"),
-        new(OverlayMode.Detailed, "详细"),
-    ];
+    public static IReadOnlyList<Option<OverlayMode>> OverlayModes(Translator translator) =>
+        Options(translator, "overlayMode", OverlayMode.Hidden, OverlayMode.Compact, OverlayMode.Detailed);
 
     /// <summary>遮罩停靠位置。</summary>
-    public static IReadOnlyList<Option<OverlayDock>> OverlayDocks { get; } =
-    [
-        new(OverlayDock.TopRight, "客户区右上角"),
-        new(OverlayDock.TopLeft, "客户区左上角"),
-        new(OverlayDock.BottomRight, "客户区右下角"),
-        new(OverlayDock.BottomLeft, "客户区左下角"),
-        new(OverlayDock.OutsideRight, "窗口外右侧"),
-    ];
+    public static IReadOnlyList<Option<OverlayDock>> OverlayDocks(Translator translator) =>
+        Options(translator, "overlayDock", OverlayDock.BottomLeft, OverlayDock.TopLeft, OverlayDock.TopRight,
+            OverlayDock.BottomRight, OverlayDock.OutsideRight);
 
     /// <summary>提示词预览的模式。</summary>
-    public static IReadOnlyList<Option<ModelMode>> ModelModes { get; } =
+    public static IReadOnlyList<Option<ModelMode>> ModelModes(Translator translator) =>
+        Options(translator, "modelMode", ModelMode.Reasoning, ModelMode.Instant);
+
+    /// <summary>界面语言：第一项 “跟随系统”（取值为空字符串），其余用语言自身的名称显示。</summary>
+    public static IReadOnlyList<Option<string>> Languages(Translator translator) =>
     [
-        new(ModelMode.Reasoning, "Adaptive Thinking"),
-        new(ModelMode.Instant, "Instant"),
+        new(string.Empty, "settings.language.system", translator),
+        .. translator.Languages.Select(pack => new Option<string>(pack.Code, pack.Name)),
     ];
+
+    /// <summary>按 “分组.枚举名” 生成选项。</summary>
+    private static Option<T>[] Options<T>(Translator translator, string group, params T[] values) where T : struct, Enum =>
+        values.Select(value => new Option<T>(value, $"{group}.{value}", translator)).ToArray();
 }

@@ -44,6 +44,9 @@ public sealed class AppSettings
     /// <summary>上次选择的窗口。</summary>
     public WindowMatch? LastWindow { get; set; }
 
+    /// <summary>界面语言代码（如 zh-CN、en-US），为 null 时跟随系统。</summary>
+    public string? Language { get; set; }
+
     /// <summary>原版 <c>config.json</c> 自带的游戏配置。</summary>
     public static Dictionary<string, GameProfileSettings> CreateDefaultGames()
     {

@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using LumineDesk.App.Composition;
+using LumineDesk.App.Localization;
 using LumineDesk.App.Logging;
 using LumineDesk.App.Overlay;
 using LumineDesk.App.Services;
@@ -37,7 +38,9 @@ public partial class App
         _instanceMutex = new Mutex(true, InstanceMutexName, out var created);
         if (!created)
         {
-            MessageBox.Show("LumineDesk 已在运行。", "LumineDesk", MessageBoxButton.OK, MessageBoxImage.Information);
+            // 此时还没有读取设置，按系统语言提示。
+            MessageBox.Show(Translator.LoadBuiltIn(null).Get("app.alreadyRunning"), "LumineDesk", MessageBoxButton.OK,
+                MessageBoxImage.Information);
             _instanceMutex.Dispose();
             _instanceMutex = null;
             Shutdown();
@@ -66,6 +69,9 @@ public partial class App
         builder.Logging.AddSerilog(Log.Logger, dispose: true);
         builder.Services.AddLumineDesk(paths, logBuffer);
         _host = builder.Build();
+
+        // 界面翻译放进应用资源，XAML 中的 {l:Tr ...} 由此取译文；必须在创建任何窗口之前。
+        _host.Services.GetRequiredService<Translator>().Install(Resources);
 
         // 3. 兜底还原，界面线程异常只记录不退出。
         _host.Services.GetRequiredService<ProcessSafety>().Install();

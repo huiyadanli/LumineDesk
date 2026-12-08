@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LumineDesk.App.Localization;
 using LumineDesk.App.ViewModels;
 using LumineDesk.Core.Configuration;
 using LumineDesk.Core.Protocol;
@@ -19,8 +20,19 @@ public sealed partial class OverlayViewModel : ObservableObject
     /// <summary>折线图高度（DIP）。</summary>
     public const double SparklineHeight = 36;
 
+    /// <summary>翻译。</summary>
+    private readonly Translator _translator;
+
     /// <summary>已应用的快照版本。</summary>
     private long _version = -1;
+
+    /// <summary>创建遮罩数据。</summary>
+    /// <param name="translator">翻译；切换语言后下一次 <see cref="Apply"/> 按新语言重新生成全部文字。</param>
+    public OverlayViewModel(Translator translator)
+    {
+        _translator = translator;
+        translator.LanguageChanged += (_, _) => _version = -1;
+    }
 
     /// <summary>是否为详细档位。</summary>
     [ObservableProperty]
@@ -54,7 +66,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty]
     private string _progressText = string.Empty;
 
-    /// <summary>最新思考的标题（步号、几秒前）。</summary>
+    /// <summary>最新思考的标题（步号、几秒前）；还没有思考时为分区名。</summary>
     [ObservableProperty]
     private string? _thoughtHeader;
 
@@ -131,11 +143,15 @@ public sealed partial class OverlayViewModel : ObservableObject
             Background = brush;
         }
 
-        StateDetail = SnapshotText.StateDetail(snapshot, unixNow, monotonicNow);
+        var t = _translator;
+        StateDetail = SnapshotText.StateDetail(t, snapshot, unixNow, monotonicNow);
         var runtime = snapshot.SessionStartedUnix is { } started ? SnapshotText.Duration(unixNow - started) : "—";
         var rate = snapshot.ObservationRateHz is { } hz ? $"{hz:F1} Hz" : "—";
-        ProgressText = $"步数 {snapshot.Counters.Steps} · 运行 {runtime} · 观察 {rate}（目标 5 Hz）";
-        ThoughtHeader = snapshot.Thoughts.Count > 0 ? ThoughtTitle(snapshot.Thoughts[0], unixNow) : null;
+        ProgressText = t.Format("overlay.progress", snapshot.Counters.Steps, runtime, rate);
+        ThoughtHeader = snapshot.Thoughts.Count > 0
+            ? t.Format("overlay.thoughtTitle", snapshot.Thoughts[0].ObservationIndex,
+                Math.Max(0, unixNow - snapshot.Thoughts[0].ReceivedAtUnix))
+            : t.Get("overlay.reasoning");
 
         if (snapshot.Version == _version)
         {
@@ -143,27 +159,23 @@ public sealed partial class OverlayViewModel : ObservableObject
         }
 
         _version = snapshot.Version;
-        StateText = DisplayNames.Of(snapshot.Status.State);
+        StateText = DisplayNames.Of(t, snapshot.Status.State);
         StateColor = SnapshotText.StateColor(snapshot.Status.State);
-        ModeText = snapshot.Session is { } session ? DisplayNames.Of(session.Mode) : null;
-        ThoughtText = snapshot.Thoughts.Count > 0 ? snapshot.Thoughts[0].Text : "（还没有思考）";
+        ModeText = snapshot.Session is { } session ? DisplayNames.Of(t, session.Mode) : null;
+        ThoughtText = snapshot.Thoughts.Count > 0 ? snapshot.Thoughts[0].Text : t.Get("overlay.noThought");
         ThinkingText = Thinking(snapshot);
         ActionText = snapshot.CurrentAction is { } action ? $"#{snapshot.CurrentActionIndex} {action}" : "—";
         SliceCells = snapshot.CurrentSlices is { } slices ? slices.Select(Cell).ToArray() : [];
-        ContinuityText = snapshot.LastContinuity is { } continuity ? $"交接：{continuity}" : null;
+        ContinuityText = snapshot.LastContinuity is { } continuity ? t.Format("overlay.continuity", continuity) : null;
         UpdateLatency(snapshot);
-        ContextText = SnapshotText.Context(snapshot.Context);
+        ContextText = SnapshotText.Context(t, snapshot.Context);
         ContextPercent = Math.Clamp((snapshot.Context.Fill ?? 0) * 100, 0, 100);
         HealthText = Health(snapshot);
         ErrorText = snapshot.LastError;
     }
 
-    /// <summary>思考标题：步号和几秒前。</summary>
-    private static string ThoughtTitle(ThoughtEntry thought, double unixNow) =>
-        $"Reasoning #{thought.ObservationIndex} · {Math.Max(0, unixNow - thought.ReceivedAtUnix):F0} 秒前";
-
     /// <summary>距上次思考的步数和强制思考倒计时（本地按步数估算）。</summary>
-    private static string? Thinking(TelemetrySnapshot snapshot)
+    private string? Thinking(TelemetrySnapshot snapshot)
     {
         if (snapshot.StepsSinceThought is not { } since)
         {
@@ -172,15 +184,15 @@ public sealed partial class OverlayViewModel : ObservableObject
 
         var force = snapshot.Session?.ForceThinkingSteps ?? 0;
         return force > 0
-            ? $"距上次思考 {since} 步 · 约 {Math.Max(0, force - since)} 步后强制思考"
-            : $"距上次思考 {since} 步";
+            ? _translator.Format("overlay.thinkingForce", since, Math.Max(0, force - since))
+            : _translator.Format("overlay.thinking", since);
     }
 
     /// <summary>一个切片的显示文本。</summary>
-    private static string Cell(ActionSlice slice)
+    private string Cell(ActionSlice slice)
     {
         var keys = slice.Keys.Count == 0 ? "—" : string.Join(' ', slice.Keys.Select(key => key.Length == 1 ? key.ToUpperInvariant() : key));
-        return slice.HasMouse ? keys + " +鼠标" : keys;
+        return slice.HasMouse ? keys + " " + _translator.Get("overlay.mouse") : keys;
     }
 
     /// <summary>延迟文本和折线图。</summary>
@@ -188,18 +200,22 @@ public sealed partial class OverlayViewModel : ObservableObject
     {
         string Last(TelemetryMetric metric) => SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(metric)?.Last);
         string Stats(TelemetryMetric metric) => snapshot.Metrics.GetValueOrDefault(metric) is { } summary
-            ? $"{SnapshotText.Ms(summary.Last)}（P50 {SnapshotText.Ms(summary.P50)} / P95 {SnapshotText.Ms(summary.P95)} / Max {SnapshotText.Ms(summary.Max)}）"
+            ? _translator.Format("overlay.stats", SnapshotText.Ms(summary.Last), SnapshotText.Ms(summary.P50),
+                SnapshotText.Ms(summary.P95), SnapshotText.Ms(summary.Max))
             : "—";
 
-        LatencyText = $"端到端 {Last(TelemetryMetric.EndToEnd)} ms · 推理 {Last(TelemetryMetric.Inference)} ms";
-        var overBudget = snapshot.InferenceOverBudget is { } fraction ? $"{fraction:P0}" : "—";
+        var t = _translator;
+        LatencyText = t.Format("overlay.latency", Last(TelemetryMetric.EndToEnd), Last(TelemetryMetric.Inference));
+        var overBudget = snapshot.InferenceOverBudget is { } fraction ? fraction.ToString("P0", t.Culture) : "—";
         LatencyBreakdown =
-            $"端到端 {Stats(TelemetryMetric.EndToEnd)}\n" +
-            $"推理往返 {Stats(TelemetryMetric.Inference)}\n" +
-            $"服务端 {Last(TelemetryMetric.ServerTotal)} · GPU {Last(TelemetryMetric.GpuWall)} · 网络 {Last(TelemetryMetric.Network)}\n" +
-            $"编码 {Last(TelemetryMetric.FrameEncode)} · 缩放 {Last(TelemetryMetric.FrameResize)} · 序列化 {Last(TelemetryMetric.RequestEncode)}\n" +
-            $"推理超过 200 ms：{overBudget} · 动作超时 {Last(TelemetryMetric.ActionOverrun)} · 切片偏差 P95 " +
-            SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(TelemetryMetric.SliceDeviation)?.P95);
+            t.Format("overlay.breakdown.endToEnd", Stats(TelemetryMetric.EndToEnd)) + "\n" +
+            t.Format("overlay.breakdown.inference", Stats(TelemetryMetric.Inference)) + "\n" +
+            t.Format("overlay.breakdown.server", Last(TelemetryMetric.ServerTotal), Last(TelemetryMetric.GpuWall),
+                Last(TelemetryMetric.Network)) + "\n" +
+            t.Format("overlay.breakdown.encode", Last(TelemetryMetric.FrameEncode), Last(TelemetryMetric.FrameResize),
+                Last(TelemetryMetric.RequestEncode)) + "\n" +
+            t.Format("overlay.breakdown.budget", overBudget, Last(TelemetryMetric.ActionOverrun),
+                SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(TelemetryMetric.SliceDeviation)?.P95));
 
         var history = snapshot.EndToEndHistory;
         var scale = Math.Max(TelemetryHub.BatchBudgetMs * 1.5, history.Count == 0 ? 0 : history.Max());
@@ -213,19 +229,21 @@ public sealed partial class OverlayViewModel : ObservableObject
         points.Freeze();
         Sparkline = points;
         BudgetLineY = SparklineHeight * (1 - TelemetryHub.BatchBudgetMs / scale);
-        SparklineText = history.Count == 0 ? null : $"最近 {history.Count} 步端到端，虚线 200 ms，上限 {scale:F0} ms";
+        SparklineText = history.Count == 0 ? null : t.Format("overlay.sparkline", history.Count, scale);
     }
 
     /// <summary>健康数据。</summary>
-    private static string Health(TelemetrySnapshot snapshot)
+    private string Health(TelemetrySnapshot snapshot)
     {
-        string Pause(AgentState state, string name) => snapshot.Pauses.TryGetValue(state, out var pause)
-            ? $"{name} {pause.Count} 次 {pause.TotalSeconds:F1} 秒"
-            : $"{name} 0 次";
+        var t = _translator;
+        string Pause(AgentState state) => snapshot.Pauses.TryGetValue(state, out var pause)
+            ? t.Format("overlay.health.pause", t.Get($"overlay.health.{state}"), pause.Count, pause.TotalSeconds)
+            : t.Format("overlay.health.pauseNone", t.Get($"overlay.health.{state}"));
 
-        return $"帧龄 {SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(TelemetryMetric.ObservationAge)?.Last)} ms · " +
-               $"连续无效动作 {snapshot.ConsecutiveInvalidActions} · 推理错误 {snapshot.Counters.InferenceErrors}\n" +
-               $"{Pause(AgentState.UserTakeover, "接管")} · {Pause(AgentState.FocusLost, "失焦")} · " +
-               $"{Pause(AgentState.RetryBackoff, "退避")} · {Pause(AgentState.ContextReset, "重置")}";
+        return t.Format("overlay.health.summary",
+                   SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(TelemetryMetric.ObservationAge)?.Last),
+                   snapshot.ConsecutiveInvalidActions, snapshot.Counters.InferenceErrors) + "\n" +
+               string.Join(" · ", Pause(AgentState.UserTakeover), Pause(AgentState.FocusLost), Pause(AgentState.RetryBackoff),
+                   Pause(AgentState.ContextReset));
     }
 }

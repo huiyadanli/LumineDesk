@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using LumineDesk.App.Localization;
 using LumineDesk.App.Overlay;
 using LumineDesk.App.Services;
 using LumineDesk.Core.Configuration;
@@ -11,13 +12,17 @@ namespace LumineDesk.App.ViewModels;
 
 /// <summary>
 /// 设置页：属性直接读写 <see cref="SettingsService.Current"/>，修改后防抖保存。正在运行的会话使用启动时的快照，不受影响。
+/// 界面语言修改后立即生效。截图方式在 “开始” 页设置。
 /// </summary>
 public sealed partial class SettingsViewModel : ObservableObject, IRecipient<OverlayModeChangedMessage>
 {
     /// <summary>设置。</summary>
     private readonly SettingsService _settings;
 
-    /// <summary>消息（调试选项变化时通知运行页）。</summary>
+    /// <summary>翻译。</summary>
+    private readonly Translator _translator;
+
+    /// <summary>消息（调试选项变化时通知 “开始” 页）。</summary>
     private readonly IMessenger _messenger;
 
     /// <summary>模型服务工厂（检查服务）。</summary>
@@ -32,29 +37,51 @@ public sealed partial class SettingsViewModel : ObservableObject, IRecipient<Ove
     private string? _serverCheckResult;
 
     /// <summary>创建设置页。</summary>
-    public SettingsViewModel(SettingsService settings, IModelServerFactory modelFactory, IMessenger messenger)
+    public SettingsViewModel(SettingsService settings, IModelServerFactory modelFactory, Translator translator,
+        IMessenger messenger)
     {
         _settings = settings;
+        _translator = translator;
+        Languages = DisplayNames.Languages(translator);
+        TakeoverModes = DisplayNames.TakeoverModes(translator);
+        ContinuityModes = DisplayNames.ContinuityModes(translator);
+        OverlayModes = DisplayNames.OverlayModes(translator);
+        OverlayDocks = DisplayNames.OverlayDocks(translator);
+
+        // 切换语言后，检查结果按新语言重新检查才有意义，先清空。
+        translator.LanguageChanged += (_, _) => ServerCheckResult = null;
         _modelFactory = modelFactory;
         _messenger = messenger;
         messenger.Register(this);
         _frameSize = settings.Current.Capture.FrameSize;
     }
 
-    /// <summary>截图方式选项。</summary>
-    public IReadOnlyList<Option<CaptureMode>> CaptureModes => DisplayNames.CaptureModes;
+    /// <summary>界面语言选项（第一项为跟随系统）。</summary>
+    public IReadOnlyList<Option<string>> Languages { get; }
 
     /// <summary>人手接管选项。</summary>
-    public IReadOnlyList<Option<UserTakeoverMode>> TakeoverModes => DisplayNames.TakeoverModes;
+    public IReadOnlyList<Option<UserTakeoverMode>> TakeoverModes { get; }
 
     /// <summary>动作交接选项。</summary>
-    public IReadOnlyList<Option<ContinuityMode>> ContinuityModes => DisplayNames.ContinuityModes;
+    public IReadOnlyList<Option<ContinuityMode>> ContinuityModes { get; }
 
     /// <summary>遮罩档位选项。</summary>
-    public IReadOnlyList<Option<OverlayMode>> OverlayModes => DisplayNames.OverlayModes;
+    public IReadOnlyList<Option<OverlayMode>> OverlayModes { get; }
 
     /// <summary>遮罩停靠选项。</summary>
-    public IReadOnlyList<Option<OverlayDock>> OverlayDocks => DisplayNames.OverlayDocks;
+    public IReadOnlyList<Option<OverlayDock>> OverlayDocks { get; }
+
+    /// <summary>界面语言代码，空字符串表示跟随系统。修改后立即切换。</summary>
+    public string Language
+    {
+        get => Current.Language ?? string.Empty;
+        set
+        {
+            var code = string.IsNullOrEmpty(value) ? null : value;
+            Set(Current.Language, code, v => Current.Language = v);
+            _translator.SetLanguage(code);
+        }
+    }
 
     /// <summary>遮罩档位。</summary>
     public OverlayMode OverlayMode
@@ -117,13 +144,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IRecipient<Ove
     {
         get => Current.ModelServer.TimeoutSeconds;
         set => Set(Current.ModelServer.TimeoutSeconds, Math.Max(1, value), v => Current.ModelServer.TimeoutSeconds = v);
-    }
-
-    /// <summary>截图方式。</summary>
-    public CaptureMode CaptureMode
-    {
-        get => Current.Capture.Mode;
-        set => Set(Current.Capture.Mode, value, v => Current.Capture.Mode = v);
     }
 
     /// <summary>模型输入的最大分辨率，如 1280x720。</summary>
@@ -223,7 +243,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IRecipient<Ove
     [RelayCommand]
     private async Task CheckServerAsync()
     {
-        ServerCheckResult = "正在连接…";
+        ServerCheckResult = _translator.Get("settings.server.checking");
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Max(1, TimeoutSeconds)));
@@ -232,15 +252,15 @@ public sealed partial class SettingsViewModel : ObservableObject, IRecipient<Ove
                 ? _modelFactory.CreateMock(debug.MockReasoning)
                 : _modelFactory.Create(_settings.Snapshot().ModelServer);
             var config = await connection.CheckServerConfigAsync(timeout.Token);
-            ServerCheckResult = (debug.MockModelServer ? "模拟服务 · " : string.Empty) +
-                                $"{DisplayNames.Of(config.Mode)} · max_len {config.MaxLen?.ToJsonString() ?? "?"} · " +
+            ServerCheckResult = (debug.MockModelServer ? _translator.Get("settings.server.mockPrefix") : string.Empty) +
+                                $"{DisplayNames.Of(_translator, config.Mode)} · max_len {config.MaxLen?.ToJsonString() ?? "?"} · " +
                                 $"action_window_frames {config.ActionWindowFrames?.ToJsonString() ?? "?"}" +
                                 (config.ReasoningHistoryRounds is { } rounds ? $" · reasoning_history_rounds {rounds}" : string.Empty) +
                                 $" · force_thinking_steps {config.ForceThinkingSteps}";
         }
         catch (Exception exception)
         {
-            ServerCheckResult = $"失败：{exception.Message}";
+            ServerCheckResult = _translator.Format("settings.server.failed", exception.Message);
         }
     }
 
