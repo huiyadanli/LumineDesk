@@ -1,0 +1,73 @@
+<Application x:Class="LumineDesk.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:views="clr-namespace:LumineDesk.App.Views"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Dark" />
+                <ui:ControlsDictionary />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- 转换器 -->
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <views:InverseBooleanConverter x:Key="InverseBool" />
+            <views:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
+            <views:NullToCollapsedConverter x:Key="NullToCollapsed" />
+            <views:NotNullConverter x:Key="NotNull" />
+
+            <!-- 卡片：与 Windows 11 设置页一致的圆角、描边和背景 -->
+            <Style x:Key="CardBorder" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="20,16" />
+            </Style>
+
+            <!-- 分组标题（设置页、首页的小节） -->
+            <Style x:Key="SectionHeader" TargetType="TextBlock">
+                <Setter Property="Margin" Value="0,20,0,8" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+
+            <!-- 卡片标题 -->
+            <Style x:Key="CardTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+
+            <!-- 说明文字：次要颜色、小字号、自动换行 -->
+            <Style x:Key="Caption" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <!-- 错误文字 -->
+            <Style x:Key="ErrorText" BasedOn="{StaticResource Caption}" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            </Style>
+
+            <!-- 设置行的标题与说明（放在 CardControl.Header 中） -->
+            <Style x:Key="SettingTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+
+            <!-- 步骤编号圆点（首页“准备”卡片） -->
+            <Style x:Key="StepBadge" TargetType="Border">
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="Margin" Value="0,0,10,0" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

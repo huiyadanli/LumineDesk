@@ -1,0 +1,95 @@
+<Window x:Class="LumineDesk.App.Overlay.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LumineDesk Overlay"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Focusable="False"
+        IsHitTestVisible="False"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        ShowInTaskbar="False"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="Manual"
+        WindowStyle="None">
+    <Window.Resources>
+        <Style x:Key="Small" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#FFB0BEC5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#FF90CAF9" />
+            <Setter Property="Margin" Value="0,8,0,2" />
+        </Style>
+    </Window.Resources>
+    <Border Width="{Binding PanelWidth}" Padding="12,10" Background="{Binding Background}" CornerRadius="8"
+            TextElement.FontFamily="Microsoft YaHei UI" TextElement.FontSize="12" TextElement.Foreground="#FFECEFF1">
+        <StackPanel>
+            <!-- 状态条 -->
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Text="{Binding ModeText}" />
+                <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{Binding StateColor}" Text="{Binding StateText}" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Small}" Text="{Binding StateDetail}" />
+            <TextBlock Style="{StaticResource Small}" Text="{Binding ProgressText}" />
+
+            <!-- Reasoning -->
+            <TextBlock Style="{StaticResource Section}" Text="{Binding ThoughtHeader, TargetNullValue=Reasoning}" />
+            <TextBlock MaxHeight="96" Text="{Binding ThoughtText}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource Small}" Text="{Binding ThinkingText}"
+                       Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- 动作 -->
+            <TextBlock Style="{StaticResource Section}" Text="动作" />
+            <TextBlock Text="{Binding ActionText}" TextTrimming="CharacterEllipsis" />
+            <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding SliceCells}"
+                          Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="1" Padding="2" Background="#33FFFFFF" CornerRadius="3">
+                            <TextBlock FontSize="10" Text="{Binding}" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Style="{StaticResource Small}" Text="{Binding ContinuityText}"
+                       Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- 延迟 -->
+            <TextBlock Style="{StaticResource Section}" Text="延迟" />
+            <TextBlock Text="{Binding LatencyText}" />
+            <StackPanel Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource Small}" Text="{Binding LatencyBreakdown}" />
+                <Canvas Width="300" Height="36" Margin="0,6,0,0" HorizontalAlignment="Left" Background="#22FFFFFF">
+                    <Line Stroke="#88FFB74D" StrokeDashArray="3 3" StrokeThickness="1" X1="0" X2="300" Y1="{Binding BudgetLineY}"
+                          Y2="{Binding BudgetLineY}" />
+                    <Polyline Points="{Binding Sparkline}" Stroke="#FF81C784" StrokeThickness="1.5" />
+                </Canvas>
+                <TextBlock Style="{StaticResource Small}" Text="{Binding SparklineText}" />
+            </StackPanel>
+
+            <!-- Context -->
+            <TextBlock Style="{StaticResource Section}" Text="Context" />
+            <ProgressBar Height="4" Background="#33FFFFFF" BorderThickness="0" Foreground="#FF64B5F6" Maximum="100"
+                         Value="{Binding ContextPercent}" />
+            <TextBlock Style="{StaticResource Small}" Text="{Binding ContextText}" />
+
+            <!-- 健康 -->
+            <StackPanel Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Style="{StaticResource Section}" Text="健康" />
+                <TextBlock Style="{StaticResource Small}" Text="{Binding HealthText}" />
+            </StackPanel>
+            <TextBlock Margin="0,6,0,0" FontSize="11" Foreground="#FFE57373" Text="{Binding ErrorText}" TextWrapping="Wrap"
+                       Visibility="{Binding ErrorText, Converter={StaticResource NullToCollapsed}}" />
+            <TextBlock Margin="0,6,0,0" FontSize="10" Foreground="#66FFFFFF" Text="Ctrl+F11 切换 隐藏 / 简洁 / 详细 · Ctrl+F12 停止" />
+        </StackPanel>
+    </Border>
+</Window>

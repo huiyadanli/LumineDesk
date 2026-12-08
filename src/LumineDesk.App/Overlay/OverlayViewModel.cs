@@ -1,0 +1,231 @@
+using System.Windows;
+using System.Windows.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+using LumineDesk.App.ViewModels;
+using LumineDesk.Core.Configuration;
+using LumineDesk.Core.Protocol;
+using LumineDesk.Core.Telemetry;
+
+namespace LumineDesk.App.Overlay;
+
+/// <summary>
+/// 遮罩显示的数据，由 <see cref="OverlayController"/> 每 100 ms 用快照更新。
+/// </summary>
+public sealed partial class OverlayViewModel : ObservableObject
+{
+    /// <summary>折线图宽度（DIP）。</summary>
+    public const double SparklineWidth = 300;
+
+    /// <summary>折线图高度（DIP）。</summary>
+    public const double SparklineHeight = 36;
+
+    /// <summary>已应用的快照版本。</summary>
+    private long _version = -1;
+
+    /// <summary>是否为详细档位。</summary>
+    [ObservableProperty]
+    private bool _isDetailed;
+
+    /// <summary>面板宽度（DIP）。</summary>
+    [ObservableProperty]
+    private double _panelWidth = 340;
+
+    /// <summary>背景画刷（含不透明度）。</summary>
+    [ObservableProperty]
+    private Brush _background = Brushes.Black;
+
+    /// <summary>运行状态。</summary>
+    [ObservableProperty]
+    private string _stateText = string.Empty;
+
+    /// <summary>状态颜色。</summary>
+    [ObservableProperty]
+    private string _stateColor = "#FFB0BEC5";
+
+    /// <summary>持续时长、倒计时、说明。</summary>
+    [ObservableProperty]
+    private string? _stateDetail;
+
+    /// <summary>服务端模式。</summary>
+    [ObservableProperty]
+    private string? _modeText;
+
+    /// <summary>步数、运行时长、观察频率。</summary>
+    [ObservableProperty]
+    private string _progressText = string.Empty;
+
+    /// <summary>最新思考的标题（步号、几秒前）。</summary>
+    [ObservableProperty]
+    private string? _thoughtHeader;
+
+    /// <summary>最新思考。</summary>
+    [ObservableProperty]
+    private string? _thoughtText;
+
+    /// <summary>距上次思考的步数和强制思考倒计时。</summary>
+    [ObservableProperty]
+    private string? _thinkingText;
+
+    /// <summary>当前动作。</summary>
+    [ObservableProperty]
+    private string? _actionText;
+
+    /// <summary>6 个切片的按键。</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string> _sliceCells = [];
+
+    /// <summary>最近一次动作交接。</summary>
+    [ObservableProperty]
+    private string? _continuityText;
+
+    /// <summary>主要延迟（一行）。</summary>
+    [ObservableProperty]
+    private string _latencyText = string.Empty;
+
+    /// <summary>延迟分解（详细档位）。</summary>
+    [ObservableProperty]
+    private string _latencyBreakdown = string.Empty;
+
+    /// <summary>端到端耗时折线。</summary>
+    [ObservableProperty]
+    private PointCollection _sparkline = [];
+
+    /// <summary>200 ms 预算线的纵坐标。</summary>
+    [ObservableProperty]
+    private double _budgetLineY = SparklineHeight;
+
+    /// <summary>折线图的说明。</summary>
+    [ObservableProperty]
+    private string? _sparklineText;
+
+    /// <summary>上下文占用。</summary>
+    [ObservableProperty]
+    private string _contextText = string.Empty;
+
+    /// <summary>上下文占用比例（0~100）。</summary>
+    [ObservableProperty]
+    private double _contextPercent;
+
+    /// <summary>健康数据（详细档位）。</summary>
+    [ObservableProperty]
+    private string _healthText = string.Empty;
+
+    /// <summary>最近一次错误。</summary>
+    [ObservableProperty]
+    private string? _errorText;
+
+    /// <summary>用快照更新。版本未变时只更新与时间有关的文本。</summary>
+    /// <param name="snapshot">快照。</param>
+    /// <param name="settings">遮罩设置。</param>
+    /// <param name="unixNow">当前 Unix 时间。</param>
+    /// <param name="monotonicNow">当前单调时间。</param>
+    public void Apply(TelemetrySnapshot snapshot, OverlaySettings settings, double unixNow, double monotonicNow)
+    {
+        IsDetailed = settings.Mode == OverlayMode.Detailed;
+        PanelWidth = IsDetailed ? 460 : 340;
+        var alpha = (byte)Math.Round(Math.Clamp(settings.Opacity, 0.3, 1.0) * 255);
+        if (Background is not SolidColorBrush { Color.A: var current } || current != alpha)
+        {
+            var brush = new SolidColorBrush(Color.FromArgb(alpha, 0x12, 0x16, 0x1C));
+            brush.Freeze();
+            Background = brush;
+        }
+
+        StateDetail = SnapshotText.StateDetail(snapshot, unixNow, monotonicNow);
+        var runtime = snapshot.SessionStartedUnix is { } started ? SnapshotText.Duration(unixNow - started) : "—";
+        var rate = snapshot.ObservationRateHz is { } hz ? $"{hz:F1} Hz" : "—";
+        ProgressText = $"步数 {snapshot.Counters.Steps} · 运行 {runtime} · 观察 {rate}（目标 5 Hz）";
+        ThoughtHeader = snapshot.Thoughts.Count > 0 ? ThoughtTitle(snapshot.Thoughts[0], unixNow) : null;
+
+        if (snapshot.Version == _version)
+        {
+            return;
+        }
+
+        _version = snapshot.Version;
+        StateText = DisplayNames.Of(snapshot.Status.State);
+        StateColor = SnapshotText.StateColor(snapshot.Status.State);
+        ModeText = snapshot.Session is { } session ? DisplayNames.Of(session.Mode) : null;
+        ThoughtText = snapshot.Thoughts.Count > 0 ? snapshot.Thoughts[0].Text : "（还没有思考）";
+        ThinkingText = Thinking(snapshot);
+        ActionText = snapshot.CurrentAction is { } action ? $"#{snapshot.CurrentActionIndex} {action}" : "—";
+        SliceCells = snapshot.CurrentSlices is { } slices ? slices.Select(Cell).ToArray() : [];
+        ContinuityText = snapshot.LastContinuity is { } continuity ? $"交接：{continuity}" : null;
+        UpdateLatency(snapshot);
+        ContextText = SnapshotText.Context(snapshot.Context);
+        ContextPercent = Math.Clamp((snapshot.Context.Fill ?? 0) * 100, 0, 100);
+        HealthText = Health(snapshot);
+        ErrorText = snapshot.LastError;
+    }
+
+    /// <summary>思考标题：步号和几秒前。</summary>
+    private static string ThoughtTitle(ThoughtEntry thought, double unixNow) =>
+        $"Reasoning #{thought.ObservationIndex} · {Math.Max(0, unixNow - thought.ReceivedAtUnix):F0} 秒前";
+
+    /// <summary>距上次思考的步数和强制思考倒计时（本地按步数估算）。</summary>
+    private static string? Thinking(TelemetrySnapshot snapshot)
+    {
+        if (snapshot.StepsSinceThought is not { } since)
+        {
+            return null;
+        }
+
+        var force = snapshot.Session?.ForceThinkingSteps ?? 0;
+        return force > 0
+            ? $"距上次思考 {since} 步 · 约 {Math.Max(0, force - since)} 步后强制思考"
+            : $"距上次思考 {since} 步";
+    }
+
+    /// <summary>一个切片的显示文本。</summary>
+    private static string Cell(ActionSlice slice)
+    {
+        var keys = slice.Keys.Count == 0 ? "—" : string.Join(' ', slice.Keys.Select(key => key.Length == 1 ? key.ToUpperInvariant() : key));
+        return slice.HasMouse ? keys + " +鼠标" : keys;
+    }
+
+    /// <summary>延迟文本和折线图。</summary>
+    private void UpdateLatency(TelemetrySnapshot snapshot)
+    {
+        string Last(TelemetryMetric metric) => SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(metric)?.Last);
+        string Stats(TelemetryMetric metric) => snapshot.Metrics.GetValueOrDefault(metric) is { } summary
+            ? $"{SnapshotText.Ms(summary.Last)}（P50 {SnapshotText.Ms(summary.P50)} / P95 {SnapshotText.Ms(summary.P95)} / Max {SnapshotText.Ms(summary.Max)}）"
+            : "—";
+
+        LatencyText = $"端到端 {Last(TelemetryMetric.EndToEnd)} ms · 推理 {Last(TelemetryMetric.Inference)} ms";
+        var overBudget = snapshot.InferenceOverBudget is { } fraction ? $"{fraction:P0}" : "—";
+        LatencyBreakdown =
+            $"端到端 {Stats(TelemetryMetric.EndToEnd)}\n" +
+            $"推理往返 {Stats(TelemetryMetric.Inference)}\n" +
+            $"服务端 {Last(TelemetryMetric.ServerTotal)} · GPU {Last(TelemetryMetric.GpuWall)} · 网络 {Last(TelemetryMetric.Network)}\n" +
+            $"编码 {Last(TelemetryMetric.FrameEncode)} · 缩放 {Last(TelemetryMetric.FrameResize)} · 序列化 {Last(TelemetryMetric.RequestEncode)}\n" +
+            $"推理超过 200 ms：{overBudget} · 动作超时 {Last(TelemetryMetric.ActionOverrun)} · 切片偏差 P95 " +
+            SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(TelemetryMetric.SliceDeviation)?.P95);
+
+        var history = snapshot.EndToEndHistory;
+        var scale = Math.Max(TelemetryHub.BatchBudgetMs * 1.5, history.Count == 0 ? 0 : history.Max());
+        var points = new PointCollection(history.Count);
+        for (var index = 0; index < history.Count; index++)
+        {
+            var x = history.Count == 1 ? SparklineWidth : index * SparklineWidth / (history.Count - 1);
+            points.Add(new Point(x, SparklineHeight * (1 - Math.Clamp(history[index] / scale, 0, 1))));
+        }
+
+        points.Freeze();
+        Sparkline = points;
+        BudgetLineY = SparklineHeight * (1 - TelemetryHub.BatchBudgetMs / scale);
+        SparklineText = history.Count == 0 ? null : $"最近 {history.Count} 步端到端，虚线 200 ms，上限 {scale:F0} ms";
+    }
+
+    /// <summary>健康数据。</summary>
+    private static string Health(TelemetrySnapshot snapshot)
+    {
+        string Pause(AgentState state, string name) => snapshot.Pauses.TryGetValue(state, out var pause)
+            ? $"{name} {pause.Count} 次 {pause.TotalSeconds:F1} 秒"
+            : $"{name} 0 次";
+
+        return $"帧龄 {SnapshotText.Ms(snapshot.Metrics.GetValueOrDefault(TelemetryMetric.ObservationAge)?.Last)} ms · " +
+               $"连续无效动作 {snapshot.ConsecutiveInvalidActions} · 推理错误 {snapshot.Counters.InferenceErrors}\n" +
+               $"{Pause(AgentState.UserTakeover, "接管")} · {Pause(AgentState.FocusLost, "失焦")} · " +
+               $"{Pause(AgentState.RetryBackoff, "退避")} · {Pause(AgentState.ContextReset, "重置")}";
+    }
+}

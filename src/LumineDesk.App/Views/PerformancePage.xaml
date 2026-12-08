@@ -1,0 +1,111 @@
+<Page x:Class="LumineDesk.App.Views.PerformancePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="性能统计"
+      ScrollViewer.CanContentScroll="True">
+    <Page.Resources>
+        <!-- 统计列表（暂停、交接）的行模板 -->
+        <DataTemplate x:Key="StatRowTemplate">
+            <DockPanel Margin="0,4">
+                <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="{Binding Value}" />
+                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Margin="0,0,0,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 1. 关键指标 -->
+        <UniformGrid Grid.Row="0" Margin="-6,0,-6,12" Columns="4">
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="端到端（中位数）" />
+                    <TextBlock Margin="0,4,0,0" FontSize="26" FontWeight="SemiBold">
+                        <Run Text="{Binding EndToEndText, Mode=OneWay}" /><Run FontSize="14" Text=" ms" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Text="截图到动作开始" />
+                </StackPanel>
+            </Border>
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="推理往返（中位数）" />
+                    <TextBlock Margin="0,4,0,0" FontSize="26" FontWeight="SemiBold">
+                        <Run Text="{Binding InferenceText, Mode=OneWay}" /><Run FontSize="14" Text=" ms" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Text="请求发出到收到回复" />
+                </StackPanel>
+            </Border>
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="观察频率" />
+                    <TextBlock Margin="0,4,0,0" FontSize="26" FontWeight="SemiBold">
+                        <Run Text="{Binding RateText, Mode=OneWay}" /><Run FontSize="14" Text=" 次/秒" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Text="目标 5 次/秒" />
+                </StackPanel>
+            </Border>
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="推理超时比例" />
+                    <TextBlock Margin="0,4,0,0" FontSize="26" FontWeight="SemiBold" Text="{Binding OverBudgetText}" />
+                    <TextBlock Style="{StaticResource Caption}" Text="推理往返超过 200 ms 的比例" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- 2. 左：各阶段耗时；右：暂停与交接 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="280" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Padding="0" Style="{StaticResource CardBorder}">
+                <DockPanel>
+                    <StackPanel Margin="20,16,20,8" DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource CardTitle}" Text="全链路耗时" />
+                        <TextBlock Margin="0,2,0,0" Style="{StaticResource Caption}" Text="单位毫秒，统计最近 200 步。" />
+                    </StackPanel>
+                    <DataGrid AutoGenerateColumns="False" Background="Transparent" BorderThickness="0" CanUserAddRows="False"
+                              CanUserSortColumns="False" GridLinesVisibility="None" HeadersVisibility="Column" IsReadOnly="True"
+                              ItemsSource="{Binding Metrics}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Width="*" Binding="{Binding Name}" Header="阶段" />
+                            <DataGridTextColumn Width="80" Binding="{Binding Last}" Header="最近" />
+                            <DataGridTextColumn Width="80" Binding="{Binding P50}" Header="P50" />
+                            <DataGridTextColumn Width="80" Binding="{Binding P95}" Header="P95" />
+                            <DataGridTextColumn Width="80" Binding="{Binding Max}" Header="最大" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="暂停" />
+                            <TextBlock Margin="0,2,0,8" Style="{StaticResource Caption}" Text="人手接管、游戏失焦、重试等待的次数和时长" />
+                            <ItemsControl ItemTemplate="{StaticResource StatRowTemplate}" ItemsSource="{Binding Pauses}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="0,12,0,0" Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="动作交接" />
+                            <TextBlock Margin="0,2,0,8" Style="{StaticResource Caption}" Text="自适应交接时每种结果的次数" />
+                            <ItemsControl ItemTemplate="{StaticResource StatRowTemplate}" ItemsSource="{Binding Continuity}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Margin="4,12,4,0" Style="{StaticResource Caption}"
+                               Text="暂停的明细写在执行日志旁的 .events.jsonl 文件中。" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Page>

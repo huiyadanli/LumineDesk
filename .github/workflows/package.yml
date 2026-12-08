@@ -1,0 +1,116 @@
+# 手动打包：在 Actions 页面点 Run workflow，选择分支（或在 ref 里填分支、标签、提交），
+# 产出两个 win-x64 单文件包：
+#   LumineDesk-<版本>-win-x64-self-contained       自带 .NET 10 运行时
+#   LumineDesk-<版本>-win-x64-framework-dependent  需要目标机器安装 .NET 10 桌面运行时
+# 打包逻辑在 build/publish.ps1，本地也可以直接运行。
+name: 打包
+
+run-name: 打包 ${{ inputs.ref || github.ref_name }} ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 要打包的分支、标签或提交；留空则使用上面选择的分支
+        required: false
+        default: ''
+      version:
+        description: 版本号，如 1.2.0 或 1.2.0-beta.1；留空则为 0.0.0-<短提交号>
+        required: false
+        default: ''
+      run_tests:
+        description: 打包前运行测试
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_PACKAGES: ${{ github.workspace }}\.nuget\packages
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: 安装 .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 缓存 NuGet 包
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}\.nuget\packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      # 输入只经环境变量传入脚本，不直接拼进命令
+      - name: 确定版本号
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          $sha = git rev-parse --short HEAD
+          $version = if ([string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) { "0.0.0-$sha" } else { $env:INPUT_VERSION.Trim() }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "版本号格式不对：'$version'，应为 1.2.3 或 1.2.3-后缀"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+          Write-Host "版本 $version，提交 $(git rev-parse HEAD)"
+
+      # 高精度计时测试依赖机器负载，共享 runner 上跳过
+      - name: 运行测试
+        if: ${{ inputs.run_tests }}
+        run: dotnet test LumineDesk.slnx -c Release -nologo -tl:off --filter "Category!=Timing"
+
+      - name: 发布单文件包
+        run: ./build/publish.ps1 -Version '${{ steps.meta.outputs.version }}' -Output artifacts
+
+      - name: 上传自带运行时的包
+        uses: actions/upload-artifact@v4
+        with:
+          name: LumineDesk-${{ steps.meta.outputs.version }}-win-x64-self-contained
+          path: artifacts/self-contained/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 上传依赖运行时的包
+        uses: actions/upload-artifact@v4
+        with:
+          name: LumineDesk-${{ steps.meta.outputs.version }}-win-x64-framework-dependent
+          path: artifacts/framework-dependent/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 摘要
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          $rows = Get-ChildItem artifacts -Directory | ForEach-Object {
+            $exe = Get-Item (Join-Path $_.FullName 'LumineDesk.exe')
+            "| $($_.Name) | $([math]::Round($exe.Length / 1MB, 1)) MB |"
+          }
+          @(
+            "### LumineDesk $env:VERSION",
+            '',
+            "提交 ``$(git rev-parse HEAD)``",
+            '',
+            '| 包 | LumineDesk.exe |',
+            '|---|---|'
+          ) + $rows + @(
+            '',
+            'framework-dependent 包需要 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows x64）。'
+          ) | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append

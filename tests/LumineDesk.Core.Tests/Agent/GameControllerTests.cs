@@ -1,0 +1,228 @@
+using LumineDesk.Core.Agent;
+using LumineDesk.Core.Protocol;
+using LumineDesk.Core.Telemetry;
+using LumineDesk.Core.Tests.Fakes;
+
+namespace LumineDesk.Core.Tests.Agent;
+
+/// <summary>游戏控制器：输入执行、焦点处理与取帧。</summary>
+public class GameControllerTests
+{
+    /// <summary>切片依次按键、移动、滚轮；按住的键跨切片不重复按下；批次结束后全部松开。</summary>
+    [Fact]
+    public void Step_ExecutesSlicesAndReleasesAtEnd()
+    {
+        using var env = new TestEnvironment();
+        env.Game.Step([new ActionSlice(3, -4, 0, ["w"]), new ActionSlice(0, 0, 1, ["w", "space"]), new ActionSlice(0, 0, 0, ["space"])]);
+        Assert.Equal(
+            ["down:w", "move:3,-4", "down:space", "wheel:1", "up:w", "up:space"],
+            env.Input.Events);
+        Assert.Empty(env.Game.ActiveKeys);
+    }
+
+    /// <summary>keepInputs 返回 true 时保留按住的键。</summary>
+    [Fact]
+    public void Step_KeepsInputsWhenRequested()
+    {
+        using var env = new TestEnvironment();
+        env.Game.Step([new ActionSlice(0, 0, 0, ["w"])], keepInputs: () => true);
+        Assert.Equal(new HashSet<string> { "w" }, env.Game.ActiveKeys);
+        env.Game.ExecuteNoOp();
+        Assert.Empty(env.Game.ActiveKeys);
+    }
+
+    /// <summary>按住 Ctrl 时屏蔽 F12，把停止组合键留给操作者。</summary>
+    [Fact]
+    public void Step_FiltersF12WhileCtrlHeld()
+    {
+        using var env = new TestEnvironment();
+        env.Game.Step([new ActionSlice(0, 0, 0, ["ctrl", "f12"]), new ActionSlice(0, 0, 0, ["f12"])]);
+        Assert.Equal(["down:ctrl", "up:ctrl", "down:f12", "up:f12"], env.Input.Events);
+    }
+
+    /// <summary>超出范围的鼠标值被拒绝。</summary>
+    [Fact]
+    public void Step_RejectsOutOfRangeMouse()
+    {
+        using var env = new TestEnvironment();
+        Assert.Throws<ArgumentException>(() => env.Game.Step([new ActionSlice(10001, 0, 0, [])]));
+        Assert.Throws<ArgumentException>(() => env.Game.Step([new ActionSlice(0, 0, -121, [])]));
+    }
+
+    /// <summary>松键失败重试 3 次后报错，且该键仍记为按住。</summary>
+    [Fact]
+    public void ReleaseKeys_RetriesThenFails()
+    {
+        using var env = new TestEnvironment();
+        env.Game.Step([new ActionSlice(0, 0, 0, ["w"])], keepInputs: () => true);
+        env.Input.FailRelease.Add("w");
+        var error = Assert.Throws<InvalidOperationException>(() => env.Game.ReleaseKeys(["w"]));
+        Assert.Contains("w", error.Message);
+        Assert.Contains("w", env.Game.ActiveKeys);
+        env.Input.FailRelease.Clear();
+        env.Game.ExecuteNoOp();
+    }
+
+    /// <summary>批次中失焦：松开输入、暂停并解除鼠标限制；切回后重新按下已按住的键并继续。</summary>
+    [Fact]
+    public void Step_PausesOnFocusLossAndResumes()
+    {
+        using var env = new TestEnvironment();
+        env.Window.CursorClip = true;
+        var lost = false;
+        env.Input.OnEvent = text =>
+        {
+            if (text == "down:w" && !lost)
+            {
+                lost = true;
+                env.Window.LoseFocus();
+                Task.Delay(100).ContinueWith(_ => env.Window.GainFocus());
+            }
+        };
+
+        env.Game.Step([new ActionSlice(0, 0, 0, ["w"]), new ActionSlice(0, 0, 0, ["w"])]);
+        Assert.Equal(["down:w", "up:w", "down:w", "up:w"], env.Input.Events);
+        Assert.True(env.Window.CursorClip);
+        var states = env.Monitor.Statuses.Select(status => status.State).ToList();
+        Assert.Equal([AgentState.FocusLost, AgentState.Running], states);
+
+        // 失焦的切片含等待时间，不计入切片耗时偏差；只有第二个切片被上报。
+        var slice = Assert.Single(env.Monitor.Slices);
+        Assert.Equal(env.Options.ActionDurationSeconds, slice.Target, 9);
+    }
+
+    /// <summary>失焦超过等待时长则报错，并且不留下按住的键。</summary>
+    [Fact]
+    public void Step_FailsWhenFocusDoesNotReturn()
+    {
+        using var env = new TestEnvironment();
+        env.Input.OnEvent = text =>
+        {
+            if (text == "down:w")
+            {
+                env.Window.LoseFocus();
+            }
+        };
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            env.Game.Step([new ActionSlice(0, 0, 0, ["w"]), new ActionSlice(0, 0, 0, ["w"])]));
+        Assert.Contains("focus was lost", error.Message);
+        Assert.Empty(env.Game.ActiveKeys);
+        Assert.False(env.Window.CursorClip);
+    }
+
+    /// <summary>取帧前自动聚焦：请求前台成功后恢复鼠标限制并返回新帧。</summary>
+    [Fact]
+    public void Observe_RefocusesAutomatically()
+    {
+        using var env = new TestEnvironment();
+        env.Window.LoseFocus();
+        env.Window.Minimized = true;
+        var (frame, metadata) = env.Game.Observe();
+        using (frame)
+        {
+            Assert.Equal(1, env.Window.ForegroundRequests);
+            Assert.False(env.Window.Minimized);
+            Assert.True(env.Window.CursorClip);
+            Assert.Equal(frame.FrameId, metadata.FrameId);
+        }
+    }
+
+    /// <summary>自动聚焦失败且操作者没有切回时报错（原版：先等 2 秒，再等 10 秒）。</summary>
+    [Fact]
+    public void Observe_FailsWhenRefocusTimesOut()
+    {
+        using var env = new TestEnvironment();
+        env.Window.LoseFocus();
+        env.Window.AcceptForegroundRequest = false;
+        var error = Assert.Throws<InvalidOperationException>(() => env.Game.Observe());
+        Assert.Contains("Unable to focus", error.Message);
+        Assert.Contains(env.Monitor.Statuses, status => status.State == AgentState.FocusLost);
+    }
+
+    /// <summary>窗口关闭时报错。</summary>
+    [Fact]
+    public void Observe_FailsWhenWindowClosed()
+    {
+        using var env = new TestEnvironment();
+        env.Window.Closed = true;
+        Assert.Throws<InvalidOperationException>(() => env.Game.Observe());
+    }
+
+    /// <summary>画面陈旧且超时没有新帧时报错。</summary>
+    [Fact]
+    public void ReadObservation_FailsOnStaleFrames()
+    {
+        using var env = new TestEnvironment(new GameControllerOptions
+        {
+            ActionDurationSeconds = 0.005, RefocusSeconds = 0.1, FocusWaitSeconds = 0.3,
+            FirstFrameTimeoutSeconds = 0.3, MaxFrameAgeSeconds = 0.05,
+        });
+        using (env.Frames.TryAcquireLatest())
+        {
+        }
+
+        env.Frames.Frozen = true;
+        Thread.Sleep(100);
+        var error = Assert.Throws<InvalidOperationException>(() => env.Game.ReadObservation());
+        Assert.Contains("No fresh screenshot", error.Message);
+        Assert.All(env.Frames.Issued, frame => Assert.True(frame.Disposed));
+    }
+
+    /// <summary>截图出错或没有帧时报错。</summary>
+    [Fact]
+    public void ReadObservation_ReportsCaptureFailures()
+    {
+        using var env = new TestEnvironment();
+        env.Frames.Error = new IOException("device lost");
+        Assert.Contains("device lost", Assert.Throws<InvalidOperationException>(() => env.Game.ReadObservation()).Message);
+
+        env.Frames.Error = null;
+        env.Frames.Empty = true;
+        Assert.Throws<InvalidOperationException>(() => env.Game.ReadObservation());
+    }
+
+    /// <summary>复位时关闭 CapsLock、松开 Shift/Alt，并丢弃复位前截到的帧。</summary>
+    [Fact]
+    public void Reset_ClearsCapsLockAndModifiers()
+    {
+        using var env = new TestEnvironment();
+        env.Input.CapsLock = true;
+        using (env.Frames.TryAcquireLatest())
+        {
+        }
+
+        env.Game.Reset();
+        Assert.False(env.Input.CapsLock);
+        Assert.Equal(["down:capslock", "up:capslock", "up:shift", "up:alt"], env.Input.Events);
+        var (frame, _) = env.Game.ReadObservation();
+        using (frame)
+        {
+            Assert.True(frame.FrameId > 1);
+        }
+    }
+
+    /// <summary>停止后任何操作都抛出取消异常。</summary>
+    [Fact]
+    public void Stop_CancelsOperations()
+    {
+        using var env = new TestEnvironment();
+        env.Stop.Set();
+        Assert.Throws<OperationCanceledException>(() => env.Game.Observe());
+        Assert.Throws<OperationCanceledException>(() => env.Game.Step([new ActionSlice(0, 0, 0, ["w"])]));
+    }
+
+    /// <summary>画面签名按帧缓存，同一帧只计算一次。</summary>
+    [Fact]
+    public void ContinuityObservation_CachesSignaturePerFrame()
+    {
+        using var env = new TestEnvironment();
+        env.Frames.Frozen = true;
+        var first = env.Game.ContinuityObservation(true);
+        var second = env.Game.ContinuityObservation(true);
+        Assert.NotNull(first);
+        Assert.Equal(first!.FrameId, second!.FrameId);
+        Assert.Same(first.Signature, second.Signature);
+        Assert.Empty(env.Game.ContinuityObservation(false)!.Signature);
+    }
+}

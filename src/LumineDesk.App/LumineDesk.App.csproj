@@ -1,0 +1,122 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 表现层：WPF 主界面、ViewModel 与组合根（唯一做依赖注册的地方） -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>LumineDesk.App</RootNamespace>
+    <AssemblyName>LumineDesk</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LumineDesk.Core\LumineDesk.Core.csproj" />
+    <ProjectReference Include="..\LumineDesk.Infrastructure\LumineDesk.Infrastructure.csproj" />
+    <ProjectReference Include="..\LumineDesk.Platform.Windows\LumineDesk.Platform.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Extensions.Logging" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="WPF-UI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LumineDesk.App.Tests" />
+  </ItemGroup>
+
+  <!--
+    发布时只裁剪 Windows SDK 的 WinRT 投影（Microsoft.Windows.SDK.NET.dll，约 25 MB）：
+    目标框架带 SDK 版本号（截图用的 WGC 需要）就会引用整个投影，而代码只用到 Windows.Graphics.Capture 等几个类型。
+    WPF 不支持裁剪，所以其他程序集（含框架、WPF-UI、自己的程序集）一律原样复制，不做裁剪。
+    - 自带运行时的发布：由 ILLink 裁剪。
+    - 不带运行时的发布：ILLink 不支持（NETSDK1102），用 TrimmedWindowsSdkProjection 指定自带运行时发布时导出的裁剪结果替换。
+      裁剪结果只取决于引用投影的程序集（自己的代码），与包的类型无关。build\publish.ps1 按这个顺序发布两种包。
+    关闭：-p:TrimWindowsSdkProjection=false
+  -->
+  <PropertyGroup Condition="'$(TrimWindowsSdkProjection)' != 'false' And '$(SelfContained)' == 'true'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <!-- WPF 项目开启裁剪会报 NETSDK1168；这里不裁剪 WPF，可以关闭这个检查 -->
+    <_SuppressWpfTrimError>true</_SuppressWpfTrimError>
+    <!-- 只裁剪投影，不需要对自己的代码做裁剪分析 -->
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+  </PropertyGroup>
+
+  <!-- 只把投影标记为可裁剪，其他程序集都按 copy 处理（包括自带 IsTrimmable 标记的框架程序集） -->
+  <Target Name="TrimOnlyWindowsSdkProjection" BeforeTargets="PrepareForILLink" Condition="'$(PublishTrimmed)' == 'true'">
+    <ItemGroup>
+      <ManagedAssemblyToLink Condition="'%(Filename)' == 'Microsoft.Windows.SDK.NET'">
+        <IsTrimmable>true</IsTrimmable>
+      </ManagedAssemblyToLink>
+      <ManagedAssemblyToLink Condition="'%(Filename)' != 'Microsoft.Windows.SDK.NET'">
+        <IsTrimmable>false</IsTrimmable>
+        <TrimMode>copy</TrimMode>
+      </ManagedAssemblyToLink>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    开启裁剪时 SDK（和 Serilog 的包）会往 runtimeconfig.json 写入一批运行时开关，例如关闭内置 COM 互操作、
+    关闭 System.Text.Json 的反射序列化。这里没有裁剪那些程序集，开关全部去掉，运行时行为与不裁剪时完全相同
+    （发布前后对比 runtimeconfig.json 逐字节一致）。升级 SDK 后若出现新的开关，需要补进这个列表。
+  -->
+  <ItemGroup Condition="'$(PublishTrimmed)' == 'true'">
+    <_TrimmingFeatureSwitch Include="Microsoft.Extensions.DependencyInjection.VerifyOpenGenericServiceTrimmability" />
+    <_TrimmingFeatureSwitch Include="Serilog.Capturing.IsStructureValueSupported" />
+    <_TrimmingFeatureSwitch Include="System.ComponentModel.DefaultValueAttribute.IsSupported" />
+    <_TrimmingFeatureSwitch Include="System.ComponentModel.Design.IDesignerHost.IsSupported" />
+    <_TrimmingFeatureSwitch Include="System.ComponentModel.TypeConverter.EnableUnsafeBinaryFormatterInDesigntimeLicenseContextSerialization" />
+    <_TrimmingFeatureSwitch Include="System.ComponentModel.TypeDescriptor.IsComObjectDescriptorSupported" />
+    <_TrimmingFeatureSwitch Include="System.Data.DataSet.XmlSerializationIsSupported" />
+    <_TrimmingFeatureSwitch Include="System.Net.SocketsHttpHandler.Http3Support" />
+    <_TrimmingFeatureSwitch Include="System.Resources.ResourceManager.AllowCustomResourceTypes" />
+    <_TrimmingFeatureSwitch Include="System.Resources.UseSystemResourceKeys" />
+    <_TrimmingFeatureSwitch Include="System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported" />
+    <_TrimmingFeatureSwitch Include="System.Runtime.InteropServices.BuiltInComInterop.IsSupported" />
+    <_TrimmingFeatureSwitch Include="System.Runtime.InteropServices.EnableConsumingManagedCodeFromNativeHosting" />
+    <_TrimmingFeatureSwitch Include="System.Runtime.InteropServices.EnableCppCLIHostActivation" />
+    <_TrimmingFeatureSwitch Include="System.Runtime.InteropServices.Marshalling.EnableGeneratedComInterfaceComImportInterop" />
+    <_TrimmingFeatureSwitch Include="System.StartupHookProvider.IsSupported" />
+    <_TrimmingFeatureSwitch Include="System.Text.Encoding.EnableUnsafeUTF7Encoding" />
+    <_TrimmingFeatureSwitch Include="System.Text.Json.JsonSerializer.IsReflectionEnabledByDefault" />
+    <_TrimmingFeatureSwitch Include="System.Threading.Thread.EnableAutoreleasePool" />
+  </ItemGroup>
+
+  <Target Name="RemoveTrimmingFeatureSwitches" BeforeTargets="GenerateBuildRuntimeConfigurationFiles;PrepareForILLink" Condition="'$(PublishTrimmed)' == 'true'">
+    <ItemGroup>
+      <RuntimeHostConfigurationOption Remove="@(_TrimmingFeatureSwitch)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- 自带运行时发布：把裁剪后的投影复制到 ExportTrimmedWindowsSdkProjection 指定的路径，供不带运行时的发布使用 -->
+  <Target Name="ExportTrimmedWindowsSdkProjection" AfterTargets="ILLink" Condition="'$(PublishTrimmed)' == 'true' And '$(ExportTrimmedWindowsSdkProjection)' != ''">
+    <ItemGroup>
+      <_TrimmedSdkProjection Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Windows.SDK.NET.dll'" />
+    </ItemGroup>
+    <Error Condition="'@(_TrimmedSdkProjection)' == ''" Text="发布文件中没有 Microsoft.Windows.SDK.NET.dll，无法导出裁剪后的投影" />
+    <Copy SourceFiles="@(_TrimmedSdkProjection)" DestinationFiles="$(ExportTrimmedWindowsSdkProjection)" />
+  </Target>
+
+  <!-- 不带运行时发布：用导出的裁剪结果替换投影（保留原条目的全部元数据，只换文件） -->
+  <Target Name="UseTrimmedWindowsSdkProjection" AfterTargets="ILLink" Condition="'$(PublishTrimmed)' != 'true' And '$(TrimmedWindowsSdkProjection)' != ''">
+    <Error Condition="!Exists('$(TrimmedWindowsSdkProjection)')" Text="找不到裁剪后的投影：$(TrimmedWindowsSdkProjection)" />
+    <ItemGroup>
+      <_FullSdkProjection Include="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Windows.SDK.NET.dll'" />
+      <ResolvedFileToPublish Remove="@(_FullSdkProjection)" />
+      <ResolvedFileToPublish Include="@(_FullSdkProjection->'$(TrimmedWindowsSdkProjection)')" />
+    </ItemGroup>
+    <Error Condition="'@(_FullSdkProjection)' == ''" Text="发布文件中没有 Microsoft.Windows.SDK.NET.dll，无法替换" />
+  </Target>
+
+  <!-- 原版内置提示词，原样复制到输出目录的 prompts\ 下 -->
+  <ItemGroup>
+    <None Include="..\..\prompts\**\*.txt" Link="prompts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
