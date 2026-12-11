@@ -79,6 +79,8 @@ public sealed class StorageTests : IDisposable
         var settings = new AppSettings { MaxSteps = 9, SelectedGame = "genshin_impact_cn" };
         settings.ModelServer.ApiKey = "sk-123";
         settings.Capture.Mode = CaptureMode.BitBlt;
+        settings.Debug.MockModelServer = true;
+        settings.Debug.SimulateGame = true;
         store.Save(settings);
 
         var text = File.ReadAllText(path);
@@ -86,12 +88,20 @@ public sealed class StorageTests : IDisposable
         Assert.Contains("\"bit_blt\"", text);
         Assert.Contains("protected:321-ks", text);
         Assert.DoesNotContain("sk-123", text);
+        Assert.DoesNotContain("\"debug\"", text);
 
         var loaded = store.Load();
         Assert.Equal(9, loaded.MaxSteps);
         Assert.Equal("sk-123", loaded.ModelServer.ApiKey);
         Assert.Equal(CaptureMode.BitBlt, loaded.Capture.Mode);
         Assert.Equal(settings.Games.Keys.Order(), loaded.Games.Keys.Order());
+
+        // 调试选项默认关闭且不保存；旧版本文件中的调试选项也不读取。
+        Assert.False(loaded.Debug.MockModelServer || loaded.Debug.MockReasoning || loaded.Debug.SimulateGame);
+        File.WriteAllText(path, text.Replace("\"max_steps\": 9", "\"max_steps\": 9, \"debug\": { \"mock_model_server\": true, \"simulate_game\": true }"));
+        loaded = store.Load();
+        Assert.Equal(9, loaded.MaxSteps);
+        Assert.False(loaded.Debug.MockModelServer || loaded.Debug.SimulateGame);
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!, "*.tmp"));
     }
 

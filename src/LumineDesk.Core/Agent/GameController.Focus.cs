@@ -1,5 +1,6 @@
 using LumineDesk.Core.Telemetry;
 using Microsoft.Extensions.Logging;
+using LumineDesk.Core.Application;
 
 namespace LumineDesk.Core.Agent;
 
@@ -53,7 +54,7 @@ public sealed partial class GameController
         }
 
         var foreground = _window.GetForegroundWindow();
-        throw new InvalidOperationException(
+        throw new SessionFailureException(SessionFailureKind.FocusTimeout,
             $"Unable to focus the game window: target HWND={_window.Handle}, title='{_window.Title}'; " +
             $"foreground HWND={foreground}. Switch to the game when prompted.");
     }
@@ -85,7 +86,7 @@ public sealed partial class GameController
                 _clock.Now + _options.FocusWaitSeconds));
             if (!WaitForGameFocus(_options.FocusWaitSeconds))
             {
-                throw new InvalidOperationException(
+                throw new SessionFailureException(SessionFailureKind.FocusTimeout,
                     $"Game focus was lost for {FormatSeconds(_options.FocusWaitSeconds)} seconds; aborting input");
             }
 

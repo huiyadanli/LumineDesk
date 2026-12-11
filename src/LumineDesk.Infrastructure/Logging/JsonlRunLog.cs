@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using LumineDesk.Core.Agent;
 using LumineDesk.Core.Ports;
 using Microsoft.Extensions.Logging;
+using LumineDesk.Core.Application;
 
 namespace LumineDesk.Infrastructure.Logging;
 
@@ -83,7 +84,7 @@ public sealed class JsonlRunLog : IRunLog
 
         if (!_queue.TryAdd((record, step, actionObservationIndex, false)))
         {
-            throw new InvalidOperationException("Execution log queue is full; stopping before records are lost");
+            throw new SessionFailureException(SessionFailureKind.LogWriter, "Execution log queue is full; stopping before records are lost");
         }
     }
 

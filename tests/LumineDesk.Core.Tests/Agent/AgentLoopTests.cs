@@ -5,6 +5,7 @@ using LumineDesk.Core.Ports;
 using LumineDesk.Core.Telemetry;
 using LumineDesk.Core.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
+using LumineDesk.Core.Application;
 
 namespace LumineDesk.Core.Tests.Agent;
 
@@ -90,8 +91,9 @@ public class AgentLoopTests
         using var env = new TestEnvironment();
         var model = new FakeModelServer().Reply(new ModelServerException("Model API returned an empty message", false, "RuntimeError"));
         var log = new MemoryRunLog();
-        var error = Assert.Throws<InvalidOperationException>(() => CreateLoop(env, model, log, new FakeTakeover(), 5).Run());
+        var error = Assert.Throws<SessionFailureException>(() => CreateLoop(env, model, log, new FakeTakeover(), 5).Run());
         Assert.Contains("non-retryable", error.Message);
+        Assert.Equal(SessionFailureKind.ServerIncompatible, error.Kind);
         Assert.Single(log.Records);
         Assert.False(log.Records[0].Record.GetBool("retryable", defaultValue: true));
     }

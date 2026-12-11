@@ -1,3 +1,4 @@
+using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
 using LumineDesk.App.Localization;
@@ -12,8 +13,9 @@ using Microsoft.Extensions.Logging;
 namespace LumineDesk.App.Overlay;
 
 /// <summary>
-/// 遮罩的生命周期：游戏窗口（会话绑定的窗口，没有会话时为“开始”页选中的窗口）在前台时显示并置顶，否则隐藏；每 100 ms 拉取一次快照并跟随游戏窗口。
-/// Ctrl+F11 在隐藏、简洁、详细之间切换。全部在界面线程上执行，热路径不感知遮罩。
+/// 遮罩的生命周期：游戏窗口（会话绑定的窗口，没有会话时为主窗口第 2 步选中的窗口）在前台、且有卡片要显示时显示并置顶，
+/// 否则隐藏；每 100 ms 拉取一次快照并跟随游戏窗口。空闲时没有卡片，遮罩不出现。
+/// Ctrl+F11 在隐藏、标准、详细之间切换。全部在界面线程上执行，热路径不感知遮罩。
 /// </summary>
 public sealed class OverlayController : IDisposable
 {
@@ -107,8 +109,17 @@ public sealed class OverlayController : IDisposable
             return;
         }
 
-        ViewModel.Apply(_hub.Snapshot(), settings, _clock.UnixNow, _clock.Now);
+        var outcome = _session.IsRunning ? null : _session.LastOutcome;
+        ViewModel.Apply(_hub.Snapshot(), settings, _settings.Current.Debug, _clock.UnixNow, _clock.Now, outcome);
+        if (!ViewModel.HasCard)
+        {
+            Hide();
+            return;
+        }
+
+        // 窗口大小固定：只按档位和游戏客户区高度确定，内容变化不改变大小，位置也就不会跳动。
         var window = EnsureWindow();
+        ViewModel.LimitHeight(target.Client.Height / VisualTreeHelper.GetDpi(window).DpiScaleY);
         if (!window.IsVisible)
         {
             window.Show();

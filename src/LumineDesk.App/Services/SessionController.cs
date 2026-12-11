@@ -47,17 +47,20 @@ public sealed class SessionController : IDisposable
     /// <summary>正在运行的会话绑定的游戏窗口，没有会话时为 0。只在界面线程上读写。</summary>
     public nint ActiveWindow { get; private set; }
 
-    /// <summary>运行页当前选中的游戏窗口，没有选中时为 0。只在界面线程上读写。</summary>
+    /// <summary>主窗口第 2 步选中的游戏窗口，没有选中时为 0。只在界面线程上读写。</summary>
     public nint SelectedWindow { get; set; }
 
     /// <summary>
-    /// 遮罩跟随的窗口：有会话时为会话绑定的窗口，否则为运行页选中的窗口。
+    /// 遮罩跟随的窗口：有会话时为会话绑定的窗口，否则为主窗口第 2 步选中的窗口。
     /// 这样会话没有启动或启动失败（例如连不上模型服务）时，遮罩也能在游戏上显示状态和错误。
     /// </summary>
     public nint OverlayTarget => ActiveWindow != 0 ? ActiveWindow : SelectedWindow;
 
     /// <summary>是否有会话在运行。</summary>
     public bool IsRunning => _service.IsRunning;
+
+    /// <summary>最近一次会话的结果；会话进行中为 null。只在界面线程上读写（遮罩据此显示错误说明）。</summary>
+    public SessionOutcome? LastOutcome { get; private set; }
 
     /// <summary>
     /// 运行一次会话，直到结束。必须在界面线程调用（读取设置）。
@@ -67,6 +70,7 @@ public sealed class SessionController : IDisposable
     /// <param name="window">游戏窗口。</param>
     public async Task<SessionOutcome> RunAsync(string game, string? instruction, nint window)
     {
+        LastOutcome = null;
         var snapshot = _settings.Snapshot();
         snapshot.ExecutionDataDirectory = _paths.Resolve(snapshot.ExecutionDataDirectory);
         _running = _service.StartAsync(new SessionRequest(snapshot, game, instruction, window));
@@ -81,6 +85,7 @@ public sealed class SessionController : IDisposable
             ActiveWindow = 0;
         }
 
+        LastOutcome = outcome;
         _logger.LogInformation("Session {End}. {Summary}", outcome.End, _hub.FormatSummary());
         return outcome;
     }

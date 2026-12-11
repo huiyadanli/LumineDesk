@@ -2,8 +2,47 @@
   "code": "zh-CN",
   "name": "简体中文",
   "strings": {
+    "advanced": {
+      "allDefault": "全部为默认值",
+      "captureMode": "截图方式",
+      "continuity": "动作衔接",
+      "dataDirectory": "执行记录目录",
+      "frameSize": "发送画面尺寸",
+      "group": {
+        "action": "动作",
+        "capture": "画面",
+        "developer": "开发者",
+        "model": "模型请求",
+        "session": "会话",
+        "takeover": "人手接管"
+      },
+      "maxExtension": "最长延长（毫秒）",
+      "maxSteps": "最大步数（0 表示不限）",
+      "maxTokens": "最大生成长度",
+      "mockReasoning": "模拟服务输出思考",
+      "mockServer": "模拟模型服务",
+      "modelName": "模型名称",
+      "modified": "已修改",
+      "modifiedCount": "共 {0} 项已修改",
+      "resetAll": "全部恢复默认",
+      "simulateGame": "模拟游戏环境",
+      "takeoverPause": "停手后恢复等待（毫秒）",
+      "timeout": "请求超时（秒）",
+      "title": "高级参数",
+      "visualFeedback": "参考画面变化",
+      "warning": "这些参数会影响 AI 的表现。与原版默认值不同时效果可能变差，不清楚用途请不要修改。"
+    },
     "app": {
       "alreadyRunning": "LumineDesk 已在运行。"
+    },
+    "banner": {
+      "contextReset": "正在重置上下文",
+      "focusLost": "游戏不在前台，{0} 秒内切回将继续",
+      "focusLostNoDeadline": "游戏不在前台，切回后继续",
+      "invalid": "模型输出无法识别（{0}/{1}），连续 {1} 次将重置上下文",
+      "refocusing": "正在切回游戏…",
+      "retry": "服务暂时不可用，{0} 秒后重试（第 {1} 次）",
+      "takeover": "你在操作鼠标，已暂停 · 停手后自动继续"
     },
     "captureMode": {
       "BitBlt": "BitBlt",
@@ -11,51 +50,122 @@
       "Wgc": "WGC"
     },
     "common": {
-      "listSeparator": "；"
+      "change": "更改",
+      "details": "详细信息",
+      "done": "完成",
+      "keySeparator": " + ",
+      "listSeparator": " / ",
+      "restoreDefault": "恢复默认"
+    },
+    "connect": {
+      "address": "服务地址",
+      "apiKey": "API 密钥",
+      "apiKeyNeeded": "需要 API 密钥？",
+      "apiKeySet": "已设置密钥 · 更改",
+      "button": "连接",
+      "checking": "正在连接",
+      "checkingHint": "正在连接…",
+      "context": "上下文 {0}",
+      "invalid": "地址格式不对，例如 http://127.0.0.1:8000",
+      "mock": "模拟服务",
+      "retry": "重试",
+      "title": "模型服务"
     },
     "continuityMode": {
       "Adaptive": "自适应（按画面反馈延长）",
       "Default": "默认（批次结束松开移动键）"
     },
-    "home": {
-      "capture": {
-        "hint": "一般用 WGC；画面黑屏时可换 BitBlt",
-        "title": "截图方式"
+    "debug": {
+      "disable": "关闭",
+      "mockServer": "模拟服务",
+      "notice": "调试模式：{0}",
+      "realInput": " · 随机动作会发送到游戏",
+      "simulateGame": "模拟游戏"
+    },
+    "diagnostics": {
+      "title": "诊断"
+    },
+    "failure": {
+      "Capture": {
+        "advice": "在高级参数中换一种截图方式",
+        "title": "截不到游戏画面"
       },
-      "debug": {
-        "mockServer": "模拟模型服务（{0}）",
-        "notice": "{0}。可在设置页关闭。",
-        "simulateGame": "模拟游戏环境（不检查窗口，不发送键鼠输入）",
-        "title": "调试模式"
+      "FocusTimeout": {
+        "advice": "运行时请保持游戏在前台；要用其他程序时先按 Ctrl+F12 停止",
+        "title": "游戏离开前台太久"
       },
-      "error": {
-        "failed": "运行出错",
-        "title": "无法运行",
-        "windowClosed": "所选窗口已关闭"
+      "LogWriter": {
+        "advice": "检查磁盘空间和执行记录目录",
+        "title": "记录写入跟不上"
       },
-      "start": "开始",
-      "step1": {
-        "title": "选择游戏"
+      "Prompt": {
+        "advice": "在提示词窗口恢复默认，或补上 <instruction>",
+        "title": "提示词不完整"
       },
-      "step2": {
-        "hint": "游戏请以窗口模式运行，画面区域需为 1920×1080。",
-        "refresh": "刷新窗口列表",
-        "title": "选择游戏窗口"
+      "ServerBusy": {
+        "advice": "关闭其他客户端后重试",
+        "title": "服务正被其他客户端使用"
       },
-      "step3": {
-        "hint": "留空则使用提示词里的默认任务。",
-        "placeholder": "例如：推进主线剧情，逐步探索地图",
-        "title": "告诉 AI 要做什么"
+      "ServerError": {
+        "advice": "查看服务端日志，稍后重试",
+        "title": "模型服务出错"
       },
-      "stop": "停止",
-      "stopHint": "运行中在游戏里按 Ctrl+F12 也能停止",
-      "window": {
-        "dpiUnaware": "不感知 DPI",
-        "none": "没有选择窗口。请先打开游戏，再点击右侧的刷新按钮",
-        "simulated": "模拟游戏环境：只用于显示遮罩 · {0}",
-        "simulatedNone": "模拟游戏环境：可以不选窗口",
-        "usable": "可以使用 · {0}"
+      "ServerIncompatible": {
+        "advice": "地址指向的不是 Lumine2 服务，或版本不匹配",
+        "title": "服务不兼容"
+      },
+      "ServerUnauthorized": {
+        "advice": "检查 API 密钥",
+        "title": "服务拒绝访问"
+      },
+      "ServerUnreachable": {
+        "advice": "检查地址和端口，确认服务已经启动",
+        "title": "连不上模型服务"
+      },
+      "Unknown": {
+        "advice": "打开 诊断 → 日志 查看详情",
+        "title": "运行出错"
+      },
+      "WindowInvalid": {
+        "advice": "在游戏设置中改为 1920×1080 窗口模式，并确认窗口没有最小化",
+        "title": "游戏窗口不可用"
+      },
+      "WindowLost": {
+        "advice": "运行时不要关闭或调整游戏窗口",
+        "title": "游戏窗口已关闭或尺寸变了"
       }
+    },
+    "games": {
+      "cyberpunk_2077_cn": "赛博朋克 2077 · 中文",
+      "cyberpunk_2077_en": "赛博朋克 2077 · English",
+      "genshin_impact_cn": "原神 · 中文",
+      "genshin_impact_en": "原神 · English",
+      "spider_man_2_cn": "漫威蜘蛛侠 2 · 中文",
+      "spider_man_2_en": "漫威蜘蛛侠 2 · English"
+    },
+    "key": {
+      "LMB": "左键",
+      "MMB": "中键",
+      "RMB": "右键"
+    },
+    "launch": {
+      "block": {
+        "checking": "正在连接模型服务…",
+        "game": "先选择游戏配置",
+        "server": "先连接模型服务",
+        "window": "先选择游戏窗口",
+        "windowUnusable": "所选窗口暂时不能使用，见列表中的提示"
+      },
+      "hotkeys": "Ctrl+F12 随时停止",
+      "progress": {
+        "prepare": "准备截图和输入",
+        "reset": "重置上下文",
+        "server": "检查服务",
+        "switch": "切换到游戏"
+      },
+      "ready": "准备就绪",
+      "start": "开始并切换到游戏",
+      "starting": "正在启动…"
     },
     "log": {
       "appLog": "程序日志",
@@ -67,6 +177,15 @@
       "runLog": "执行日志",
       "runLogHint": "打开每次运行的 JSONL 执行日志所在的文件夹",
       "warningsOnly": "只看警告和错误"
+    },
+    "menu": {
+      "about": "关于",
+      "aboutText": "LumineDesk {0}\n\nLumine2 推理引擎的 Windows 桌面客户端。",
+      "dataFolder": "打开数据文件夹",
+      "diagnostics": "诊断",
+      "more": "更多",
+      "prompts": "提示词",
+      "settings": "设置"
     },
     "metric": {
       "ActionOverrun": "动作超时",
@@ -86,62 +205,54 @@
       "SliceDeviation": "切片偏差"
     },
     "modelMode": {
-      "Instant": "Instant",
-      "Reasoning": "Adaptive Thinking"
+      "Instant": "即时模式",
+      "Reasoning": "思考模式"
     },
     "nav": {
-      "home": "开始",
       "log": "日志",
       "performance": "性能统计",
-      "prompts": "提示词",
-      "records": "运行记录",
-      "settings": "设置"
+      "records": "运行记录"
     },
     "overlay": {
-      "breakdown": {
-        "budget": "推理超过 200 ms：{0} · 动作超时 {1} · 切片偏差 P95 {2}",
-        "encode": "编码 {0} · 缩放 {1} · 序列化 {2}",
-        "endToEnd": "端到端 {0}",
-        "inference": "推理往返 {0}",
-        "server": "服务端 {0} · GPU {1} · 网络 {2}"
+      "action": "动作",
+      "actionFrames": "动作历史 {0}/{1} 帧",
+      "continuity": "衔接：{0}",
+      "counters": "重试 {0} · 推理出错 {1} · 接管 {2} 次 · 失焦 {3} 次 · 上下文重置 {4} 次",
+      "debug": "调试",
+      "errorFooter": "详情见 LumineDesk 主窗口",
+      "finished": "运行结束",
+      "forceThinking": "{0} 步后强制思考",
+      "historyRounds": "思考历史 {0}/{1} 轮",
+      "holding": "按住 {0}",
+      "hotkeys": "Ctrl+F11 切换显示 · Ctrl+F12 停止",
+      "inference": "推理 {0} ms",
+      "latency": "延迟",
+      "meta": "{0} · #{1}",
+      "mouse": "鼠标",
+      "noThought": "等待第一次思考…",
+      "stage": {
+        "age": "帧龄 {0}",
+        "encode": "编码 {0}",
+        "network": "网络 {0}",
+        "queue": "等待执行 {0}",
+        "server": "服务端 {0}"
       },
-      "continuity": "交接：{0}",
-      "health": {
-        "ContextReset": "重置",
-        "FocusLost": "失焦",
-        "RetryBackoff": "退避",
-        "UserTakeover": "接管",
-        "pause": "{0} {1} 次 {2:F1} 秒",
-        "pauseNone": "{0} 0 次",
-        "summary": "帧龄 {0} ms · 连续无效动作 {1} · 推理错误 {2}"
-      },
-      "hotkeys": "Ctrl+F11 切换 隐藏 / 简洁 / 详细 · Ctrl+F12 停止",
-      "latency": "端到端 {0} ms · 推理 {1} ms",
-      "mouse": "+鼠标",
-      "noThought": "（还没有思考）",
-      "progress": "步数 {0} · 运行 {1} · 观察 {2}（目标 5 Hz）",
-      "reasoning": "Reasoning",
-      "section": {
-        "action": "动作",
-        "context": "Context",
-        "health": "健康",
-        "latency": "延迟"
-      },
-      "sparkline": "最近 {0} 步端到端，虚线 200 ms，上限 {1:F0} ms",
-      "stats": "{0}（P50 {1} / P95 {2} / Max {3}）",
-      "thinking": "距上次思考 {0} 步",
-      "thinkingForce": "距上次思考 {0} 步 · 约 {1} 步后强制思考",
-      "thoughtTitle": "Reasoning #{0} · {1:F0} 秒前"
+      "starting": "LumineDesk 正在启动…",
+      "stats": "近 {0} 步 中位 {1} · P95 {2} · 超预算 {3}",
+      "stepsSinceThought": "已 {0} 步未思考",
+      "thought": "思考",
+      "waitingAction": "等待模型回复…",
+      "wheel": "滚轮 {0}"
     },
     "overlayDock": {
-      "BottomLeft": "客户区左下角",
-      "BottomRight": "客户区右下角",
-      "OutsideRight": "窗口外右侧",
-      "TopLeft": "客户区左上角",
-      "TopRight": "客户区右上角"
+      "BottomLeft": "左下",
+      "BottomRight": "右下",
+      "OutsideRight": "窗口右侧外",
+      "TopLeft": "左上",
+      "TopRight": "右上"
     },
     "overlayMode": {
-      "Compact": "简洁",
+      "Compact": "标准",
       "Detailed": "详细",
       "Hidden": "隐藏"
     },
@@ -185,7 +296,7 @@
       "customized": "已自定义",
       "discard": "放弃修改",
       "editor": {
-        "hint": "告诉 AI 这是什么游戏、怎么操作。<instruction> 会被替换成“开始”页里填写的任务。",
+        "hint": "告诉 AI 这是什么游戏、怎么操作。<instruction> 会被替换成主窗口“任务”一行中的任务。",
         "title": "游戏提示词"
       },
       "gameLocked": "有未保存的修改时不能切换游戏",
@@ -217,6 +328,7 @@
       "restore": "恢复默认",
       "restoreHint": "删除你的修改，恢复内置内容；自己新建的游戏会被删除",
       "save": "保存",
+      "title": "提示词",
       "unsaved": "未保存"
     },
     "records": {
@@ -259,134 +371,87 @@
         "interrupted": "已中断"
       }
     },
-    "settings": {
-      "autoSave": "设置会自动保存。修改不影响正在运行的任务，下次开始时生效。",
-      "debug": {
-        "hint": "不连接模型服务、不打开游戏也能试运行，用于检查界面",
-        "mockReasoning": {
-          "hint": "开启为 reasoning 模式，关闭为 instant 模式",
-          "title": "模拟服务输出思考"
-        },
-        "mockServer": {
-          "hint": "由程序生成回复、思考、耗时和 token 统计，偶尔模拟延迟尖峰、503 错误和无效输出。只配合真实游戏使用时，随机动作会发送到游戏窗口。",
-          "title": "使用模拟模型服务"
-        },
-        "simulateGame": {
-          "hint": "画面由程序生成，键鼠输入只记录不发送；不检查窗口尺寸、不限制鼠标范围、不修改指针设置。“我动鼠标时”的设置仍然生效，不需要时可改为“不影响模拟操作”。",
-          "title": "使用模拟游戏环境"
-        },
-        "title": "调试模式"
-      },
-      "language": {
-        "hint": "界面显示的语言，修改后立即生效",
-        "system": "跟随系统",
-        "title": "语言"
-      },
-      "overlay": {
-        "dock": {
-          "hint": "信息窗停靠的位置",
-          "title": "位置"
-        },
-        "mode": {
-          "hint": "在游戏画面上显示 AI 的状态和想法；运行中按 Ctrl+F11 切换",
-          "title": "显示内容"
-        },
-        "opacity": {
-          "hint": "信息窗不会挡住鼠标点击，也不会出现在截图里",
-          "title": "背景不透明度"
-        }
-      },
-      "run": {
-        "advanced": {
-          "hint": "模型输入分辨率、动作交接、执行日志目录",
-          "title": "高级"
-        },
-        "continuity": {
-          "hint": "两批动作之间如何处理仍按住的移动键",
-          "title": "动作交接"
-        },
-        "frameSize": {
-          "hint": "截图缩放到不超过这个尺寸后再发送，例如 1280x720",
-          "title": "模型输入的最大分辨率"
-        },
-        "logDirectory": {
-          "hint": "每次运行的 JSONL 记录；相对路径以程序目录为根",
-          "title": "执行日志目录"
-        },
-        "maxExtension": {
-          "hint": "0~250",
-          "title": "自适应交接最多延长（毫秒）"
-        },
-        "maxSteps": {
-          "hint": "达到后自动停止，0 表示不限制",
-          "title": "最多运行步数"
-        },
-        "takeover": {
-          "hint": "检测到你在操作鼠标时，AI 是否暂停让出控制",
-          "title": "我动鼠标时"
-        },
-        "visualFeedback": "自适应交接参考画面变化"
-      },
-      "section": {
-        "developer": "开发者",
-        "general": "常规",
-        "overlay": "游戏内信息窗",
-        "run": "运行",
-        "server": "模型服务"
-      },
-      "server": {
-        "apiKey": {
-          "hint": "可选。加密保存在本机，只有当前 Windows 用户能解密",
-          "title": "API Key"
-        },
-        "check": {
-          "button": "检查",
-          "hint": "读取服务端配置，确认地址和密钥可用",
-          "title": "检查连接"
-        },
-        "checking": "正在连接…",
-        "failed": "失败：{0}",
-        "mockPrefix": "模拟服务 · ",
-        "model": {
-          "hint": "请求中的 model 字段",
-          "title": "模型名称"
-        },
-        "request": {
-          "hint": "最大生成长度和超时，一般不需要修改",
-          "maxTokens": "最大生成长度（max_tokens）",
-          "timeout": "请求超时（秒）",
-          "title": "请求参数"
-        },
-        "url": {
-          "hint": "可以填写服务根地址，也可以填写 /v1/chat/completions 完整地址",
-          "title": "服务地址"
-        }
-      }
+    "run": {
+      "details": "详情 ›",
+      "latency": "延迟",
+      "meta": "{0} · 第 {1} 步",
+      "overlay": "遮罩",
+      "stop": "停止",
+      "switchToGame": "切回游戏",
+      "thoughtTitle": "最新思考 · {0}",
+      "thoughtWaiting": "等待第一次思考…"
     },
-    "snapshot": {
-      "actionFrames": "动作历史 {0}/{1} 帧",
-      "completionTokens": "生成 {0}",
-      "historyRounds": "思考历史 {0}/{1} 轮",
-      "promptTokens": "输入 {0:N0} token",
-      "promptTokensOf": "输入 {0:N0} / {1:N0} token",
-      "remaining": "剩余 {0:F1} 秒",
-      "seconds": "{0:F1} 秒"
+    "settings": {
+      "advanced": "高级参数…",
+      "apiKeyHint": "与主窗口第 1 步是同一个密钥，加密保存在本机",
+      "data": "数据",
+      "general": "常规",
+      "language": {
+        "system": "跟随系统"
+      },
+      "languageTitle": "界面语言",
+      "openAppLogs": "程序日志文件夹",
+      "openRunLogs": "执行记录文件夹",
+      "operation": "操作",
+      "overlay": "遮罩",
+      "overlayDock": "位置",
+      "overlayMode": "默认显示",
+      "overlayOpacity": "背景不透明度",
+      "pauseOnMouse": "我动鼠标时暂停 AI",
+      "pauseOnMouseHint": "停手片刻后自动继续；关闭后你的操作与 AI 的操作会同时生效",
+      "server": "服务",
+      "title": "设置"
     },
     "state": {
       "ContextReset": "重置上下文",
       "Failed": "出错",
-      "FocusLost": "暂停：游戏失焦",
-      "Ready": "准备就绪",
+      "FocusLost": "游戏不在前台",
       "Refocusing": "正在切回游戏",
-      "RetryBackoff": "重试退避",
+      "RetryBackoff": "等待重试",
       "Running": "运行中",
-      "Starting": "准备中",
+      "Starting": "正在启动",
       "Stopped": "已停止",
-      "UserTakeover": "暂停：用户接管"
+      "UserTakeover": "已暂停"
     },
-    "takeoverMode": {
-      "Ignore": "不影响模拟操作",
-      "PauseThenResume": "暂停，空闲 750 ms 后恢复"
+    "summary": {
+      "again": "再次开始",
+      "duration": "时长",
+      "failedTitle": "运行出错，已停止",
+      "latency": "中位延迟",
+      "steps": "步数",
+      "thoughts": "思考次数",
+      "title": "运行结束"
+    },
+    "time": {
+      "minutesAgo": "{0} 分钟前",
+      "secondsAgo": "{0} 秒前"
+    },
+    "window": {
+      "check": {
+        "minimized": "已最小化",
+        "simulated": "无需窗口",
+        "unavailable": "不可用"
+      },
+      "closed": "窗口已关闭",
+      "editPrompts": "编辑提示词…",
+      "editTask": "修改任务",
+      "empty": "没有找到可见的窗口。请先启动游戏，再点右侧刷新。",
+      "game": "游戏",
+      "hint": {
+        "dpiUnaware": "程序不感知 DPI，画面可能被系统缩放",
+        "minimized": "窗口已最小化，请先还原",
+        "size": "请在游戏设置中改为 1920×1080 窗口模式",
+        "sizeScaled": "请在游戏设置中改为 1920×1080 窗口模式（显示缩放 {0}%）"
+      },
+      "others": "其他窗口（{0}） ▸",
+      "othersExpanded": "其他窗口（{0}） ▾",
+      "refresh": "刷新窗口列表",
+      "simulated": {
+        "title": "模拟游戏（无需窗口）"
+      },
+      "task": "任务",
+      "title": "游戏窗口",
+      "unrecognized": "未识别的游戏，请选择最接近的配置"
     }
   }
 }

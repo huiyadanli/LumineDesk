@@ -28,6 +28,9 @@ public sealed class SettingsStore
         AllowTrailingCommas = true,
     };
 
+    /// <summary>调试选项在设置文件中的属性名（不保存）。</summary>
+    private static readonly string DebugPropertyName = JsonNamingPolicy.SnakeCaseLower.ConvertName(nameof(AppSettings.Debug));
+
     /// <summary>设置文件路径。</summary>
     private readonly string _path;
 
@@ -58,6 +61,9 @@ public sealed class SettingsStore
                        documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
                    ?? throw new JsonException($"{_path} is empty");
         var settings = node.Deserialize<AppSettings>(SerializerOptions) ?? new AppSettings();
+
+        // 调试选项只在本次运行有效：旧版本保存过的值也不读取，启动时全部关闭。
+        settings.Debug = new DebugSettings();
         var apiKey = settings.ModelServer.ApiKey;
         if (apiKey is not null && apiKey.StartsWith(ProtectedPrefix, StringComparison.Ordinal))
         {
@@ -75,10 +81,11 @@ public sealed class SettingsStore
         return settings;
     }
 
-    /// <summary>原子保存设置，API Key 加密后写入。</summary>
+    /// <summary>原子保存设置，API Key 加密后写入；调试选项不写入。</summary>
     public void Save(AppSettings settings)
     {
         var node = JsonSerializer.SerializeToNode(settings, SerializerOptions)!.AsObject();
+        node.Remove(DebugPropertyName);
         if (!string.IsNullOrEmpty(settings.ModelServer.ApiKey))
         {
             node["model_server"]!["api_key"] = ProtectedPrefix + _protector.Protect(settings.ModelServer.ApiKey);

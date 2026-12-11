@@ -20,16 +20,12 @@ public static class DisplayNames
     public static string Of(Translator translator, ModelMode mode) => translator.Get($"modelMode.{mode}");
 
     /// <summary>
-    /// 截图方式。WGC HDR 不在界面上提供（Core 和 Platform 仍保留实现）；设置中残留的 WGC HDR 由 “开始” 页改回 WGC。
+    /// 截图方式。WGC HDR 不在界面上提供（Core 和 Platform 仍保留实现）；设置中残留的 WGC HDR 由主窗口启动时改回 WGC。
     /// </summary>
     public static IReadOnlyList<Option<CaptureMode>> CaptureModes(Translator translator) =>
         Options(translator, "captureMode", CaptureMode.Wgc, CaptureMode.BitBlt, CaptureMode.DwmSharedSurface);
 
-    /// <summary>人手接管。</summary>
-    public static IReadOnlyList<Option<UserTakeoverMode>> TakeoverModes(Translator translator) =>
-        Options(translator, "takeoverMode", UserTakeoverMode.PauseThenResume, UserTakeoverMode.Ignore);
-
-    /// <summary>动作交接。</summary>
+    /// <summary>动作衔接。</summary>
     public static IReadOnlyList<Option<ContinuityMode>> ContinuityModes(Translator translator) =>
         Options(translator, "continuityMode", ContinuityMode.Default, ContinuityMode.Adaptive);
 

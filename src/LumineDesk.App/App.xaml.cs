@@ -6,11 +6,13 @@ using LumineDesk.App.Localization;
 using LumineDesk.App.Logging;
 using LumineDesk.App.Overlay;
 using LumineDesk.App.Services;
+using LumineDesk.App.ViewModels;
 using LumineDesk.App.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Serilog;
+using Wpf.Ui.Appearance;
 
 namespace LumineDesk.App;
 
@@ -31,10 +33,22 @@ public partial class App
     /// <summary>宿主。</summary>
     private IHost? _host;
 
+    /// <summary>
+    /// 是否在 Startup 时创建宿主并显示主窗口。界面测试只需要应用资源，设为 false：
+    /// WPF 在第一次处理调度队列时就会触发 Startup，即使没有调用 Run。
+    /// </summary>
+    public bool StartsHost { get; init; } = true;
+
     /// <summary>启动。</summary>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (!StartsHost)
+        {
+            return;
+        }
+
+        ApplyAppearance();
         _instanceMutex = new Mutex(true, InstanceMutexName, out var created);
         if (!created)
         {
@@ -84,6 +98,16 @@ public partial class App
         var window = _host.Services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
+
+        // 保存的地址非空时在后台连接一次；成功则第 1 步直接显示为已完成。
+        _ = _host.Services.GetRequiredService<ConnectStepViewModel>().AutoConnectAsync();
+    }
+
+    /// <summary>统一 Fluent 深色主题并使用 Windows 系统强调色。</summary>
+    public void ApplyAppearance()
+    {
+        ApplicationThemeManager.Apply(ApplicationTheme.Dark);
+        ApplicationAccentColorManager.ApplySystemAccent();
     }
 
     /// <summary>退出：停止会话并等待收尾、保存设置、兜底还原。</summary>

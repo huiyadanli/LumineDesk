@@ -1,6 +1,7 @@
 using LumineDesk.Core.Ports;
 using LumineDesk.Core.Telemetry;
 using Microsoft.Extensions.Logging;
+using LumineDesk.Core.Application;
 
 namespace LumineDesk.Core.Agent;
 
@@ -110,7 +111,7 @@ public sealed partial class GameController : IDisposable
     {
         if (_window.Validate() is { } error)
         {
-            throw new InvalidOperationException(error);
+            throw new SessionFailureException(SessionFailureKind.WindowLost, error);
         }
     }
 }

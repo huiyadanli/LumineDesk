@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:LumineDesk.App.Localization"
+        xmlns:o="clr-namespace:LumineDesk.App.Overlay"
         Title="LumineDesk Overlay"
         AllowsTransparency="True"
         Background="Transparent"
@@ -13,84 +14,282 @@
         SizeToContent="WidthAndHeight"
         WindowStartupLocation="Manual"
         WindowStyle="None">
+    <!--
+        设计 6.6：深色半透明卡片，标准档四块（状态 · 延迟 · 思考 · 动作），详细档追加分段、上下文数字和计数。
+        窗口大小固定：根容器的宽高绑定到 PanelWidth / PanelHeight（只随档位和游戏客户区高度变化），窗口按它定尺寸；
+        不直接绑定 Window 的宽高，因为创建句柄后系统调整大小会覆盖绑定。内容放不下时省略：较早的思考整条隐藏，长文字以省略号截断。
+        较小的卡片（启动中、错误、总结）在窗口内靠停靠的一角，位置同样不动。
+    -->
     <Window.Resources>
-        <Style x:Key="Small" TargetType="TextBlock">
+        <SolidColorBrush x:Key="HudText" Color="#F2F5F8" />
+        <SolidColorBrush x:Key="HudSecondary" Color="#B3F2F5F8" />
+        <SolidColorBrush x:Key="HudMuted" Color="#73F2F5F8" />
+        <SolidColorBrush x:Key="HudThink" Color="#5BD1FF" />
+        <SolidColorBrush x:Key="HudWarning" Color="#FBBF24" />
+        <SolidColorBrush x:Key="HudCritical" Color="#F87171" />
+        <SolidColorBrush x:Key="HudCell" Color="#14FFFFFF" />
+        <SolidColorBrush x:Key="HudStroke" Color="#1AFFFFFF" />
+        <!-- 辅助文字：单行，超出用省略号 -->
+        <Style x:Key="Label" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="#FFB0BEC5" />
-            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{StaticResource HudMuted}" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style x:Key="Section" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#FF90CAF9" />
-            <Setter Property="Margin" Value="0,8,0,2" />
+        <!-- 卡片外观 -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{Binding Background}" />
+            <Setter Property="BorderBrush" Value="{StaticResource HudStroke}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <!-- 文字的轻微阴影，保证在明亮场景上可读（分层窗口用不了系统模糊）。 -->
+                    <DropShadowEffect BlurRadius="3" Opacity="0.55" ShadowDepth="0" Color="Black" />
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
-    <Border Width="{Binding PanelWidth}" Padding="12,10" Background="{Binding Background}" CornerRadius="8"
-            TextElement.FontFamily="Microsoft YaHei UI" TextElement.FontSize="12" TextElement.Foreground="#FFECEFF1">
-        <StackPanel>
-            <!-- 状态条 -->
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Small}" Text="{Binding ModeText}" />
-                <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{Binding StateColor}" Text="{Binding StateText}" />
-            </DockPanel>
-            <TextBlock Style="{StaticResource Small}" Text="{Binding StateDetail}" />
-            <TextBlock Style="{StaticResource Small}" Text="{Binding ProgressText}" />
 
-            <!-- Reasoning -->
-            <TextBlock Style="{StaticResource Section}" Text="{Binding ThoughtHeader}" />
-            <TextBlock MaxHeight="96" Text="{Binding ThoughtText}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
-            <TextBlock Style="{StaticResource Small}" Text="{Binding ThinkingText}"
-                       Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}" />
+    <Grid Width="{Binding PanelWidth}" Height="{Binding PanelHeight}" TextElement.FontFamily="Microsoft YaHei UI, Segoe UI" TextElement.FontSize="12"
+          TextElement.Foreground="{StaticResource HudText}">
+        <!-- 启动中：一枚胶囊 -->
+        <Border HorizontalAlignment="{Binding CardHorizontalAlignment}" VerticalAlignment="{Binding CardVerticalAlignment}"
+                Style="{StaticResource Card}" Visibility="{Binding IsStarting, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Margin="14,8" Orientation="Horizontal">
+                <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource HudThink}" />
+                <TextBlock Text="{l:Tr overlay.starting}" />
+            </StackPanel>
+        </Border>
 
-            <!-- 动作 -->
-            <TextBlock Style="{StaticResource Section}" Text="{l:Tr overlay.section.action}" />
-            <TextBlock Text="{Binding ActionText}" TextTrimming="CharacterEllipsis" />
-            <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding SliceCells}"
-                          Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Rows="1" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Margin="1" Padding="2" Background="#33FFFFFF" CornerRadius="3">
-                            <TextBlock FontSize="10" Text="{Binding}" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <!-- 出错结束 -->
+        <Border VerticalAlignment="{Binding CardVerticalAlignment}" Style="{StaticResource Card}"
+                Visibility="{Binding IsError, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Margin="14,12">
+                <DockPanel>
+                    <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" DockPanel.Dock="Left"
+                             Fill="{StaticResource HudCritical}" />
+                    <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource HudCritical}" Text="{Binding ErrorTitle}"
+                               TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <TextBlock MaxHeight="54" Margin="16,6,0,0" Foreground="{StaticResource HudSecondary}" Text="{Binding ErrorAdvice}"
+                           TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+                <TextBlock Margin="16,8,0,0" Style="{StaticResource Label}" Text="{l:Tr overlay.errorFooter}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 正常结束：总结 -->
+        <Border VerticalAlignment="{Binding CardVerticalAlignment}" Style="{StaticResource Card}"
+                Visibility="{Binding IsSummary, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Margin="14,12">
+                <TextBlock FontSize="14" FontWeight="SemiBold" Text="{l:Tr overlay.finished}" />
+                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Summary}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type o:SummaryTile}">
+                            <StackPanel>
+                                <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{Binding Brush}" Text="{Binding Value}"
+                                           TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Style="{StaticResource Label}" Text="{Binding Label}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- 运行中：占满固定大小的窗口 -->
+        <Border Style="{StaticResource Card}" Visibility="{Binding IsLive, Converter={StaticResource BoolToVisibility}}">
+            <Grid Margin="14,10,14,10" ClipToBounds="True">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- ① 状态行 + 上下文占用细条 -->
+                <StackPanel Grid.Row="0">
+                    <DockPanel>
+                        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" DockPanel.Dock="Right" Style="{StaticResource Label}"
+                                   Text="{Binding MetaText}" Typography.NumeralAlignment="Tabular" />
+                        <StackPanel ClipToBounds="True" Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding StateBrush}" />
+                            <TextBlock FontSize="13" FontWeight="SemiBold" Text="{Binding StateLabel}" />
+                            <Border Margin="8,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="{StaticResource HudCell}"
+                                    CornerRadius="4" Visibility="{Binding ModeText, Converter={StaticResource NullToCollapsed}}">
+                                <TextBlock FontSize="11" Foreground="{StaticResource HudSecondary}" Text="{Binding ModeText}" />
+                            </Border>
+                            <Border Margin="6,0,0,0" Padding="6,0" VerticalAlignment="Center" Background="#33FBBF24" CornerRadius="4"
+                                    Visibility="{Binding IsDebug, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock FontSize="11" Foreground="{StaticResource HudWarning}" Text="{l:Tr overlay.debug}" />
+                            </Border>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid Height="2" Margin="0,7,0,0">
+                        <Border Background="{StaticResource HudCell}" CornerRadius="1" />
+                        <Border HorizontalAlignment="Left" Background="{Binding ContextBrush}" CornerRadius="1">
+                            <Border.Width>
+                                <MultiBinding Converter="{StaticResource FractionWidth}">
+                                    <Binding Path="ContextFill" />
+                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Grid}" />
+                                </MultiBinding>
+                            </Border.Width>
                         </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Style="{StaticResource Small}" Text="{Binding ContinuityText}"
-                       Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+                    <TextBlock Margin="0,3,0,0" Style="{StaticResource Label}" Text="{Binding ContextText}"
+                               Typography.NumeralAlignment="Tabular"
+                               Visibility="{Binding ContextText, Converter={StaticResource NullToCollapsed}}" />
+                </StackPanel>
 
-            <!-- 延迟 -->
-            <TextBlock Style="{StaticResource Section}" Text="{l:Tr overlay.section.latency}" />
-            <TextBlock Text="{Binding LatencyText}" />
-            <StackPanel Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Style="{StaticResource Small}" Text="{Binding LatencyBreakdown}" />
-                <Canvas Width="300" Height="36" Margin="0,6,0,0" HorizontalAlignment="Left" Background="#22FFFFFF">
-                    <Line Stroke="#88FFB74D" StrokeDashArray="3 3" StrokeThickness="1" X1="0" X2="300" Y1="{Binding BudgetLineY}"
-                          Y2="{Binding BudgetLineY}" />
-                    <Polyline Points="{Binding Sparkline}" Stroke="#FF81C784" StrokeThickness="1.5" />
-                </Canvas>
-                <TextBlock Style="{StaticResource Small}" Text="{Binding SparklineText}" />
-            </StackPanel>
+                <!-- 异常横幅（最多两行） -->
+                <Border Grid.Row="1" Margin="0,8,0,0" Padding="8,5" Background="#29FBBF24" BorderBrush="#66FBBF24" BorderThickness="1"
+                        CornerRadius="6" Visibility="{Binding BannerText, Converter={StaticResource NullToCollapsed}}">
+                    <TextBlock MaxHeight="34" Foreground="{StaticResource HudWarning}" LineHeight="17" LineStackingStrategy="BlockLineHeight"
+                               Text="{Binding BannerText}" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" />
+                </Border>
 
-            <!-- Context -->
-            <TextBlock Style="{StaticResource Section}" Text="{l:Tr overlay.section.context}" />
-            <ProgressBar Height="4" Background="#33FFFFFF" BorderThickness="0" Foreground="#FF64B5F6" Maximum="100"
-                         Value="{Binding ContextPercent}" />
-            <TextBlock Style="{StaticResource Small}" Text="{Binding ContextText}" />
+                <!-- ② 延迟 -->
+                <StackPanel Grid.Row="2" Margin="0,10,0,0" Opacity="{Binding ContentOpacity}">
+                    <TextBlock Style="{StaticResource Label}" Text="{l:Tr overlay.latency}" />
+                    <DockPanel Margin="0,2,0,0">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                            <TextBlock FontSize="26" FontWeight="SemiBold" Foreground="{Binding LatencyBrush}" Text="{Binding LatencyText}"
+                                       Typography.NumeralAlignment="Tabular" />
+                            <TextBlock Margin="3,0,12,4" VerticalAlignment="Bottom" Foreground="{Binding LatencyBrush}" Text="ms" />
+                        </StackPanel>
+                        <o:LatencyBars Height="26" Margin="0,4,0,4" Values="{Binding LatencyHistory}" />
+                    </DockPanel>
+                    <TextBlock FontSize="11" Foreground="{StaticResource HudSecondary}" Text="{Binding InferenceText}"
+                               TextTrimming="CharacterEllipsis" Typography.NumeralAlignment="Tabular" />
+                    <StackPanel Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}">
+                        <o:SegmentBar Height="6" Margin="0,6,0,4" Segments="{Binding Stages}" />
+                        <ItemsControl ClipToBounds="True" ItemsSource="{Binding Stages}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type o:StageSegment}">
+                                    <StackPanel Margin="0,0,10,0" Orientation="Horizontal">
+                                        <Rectangle Width="6" Height="6" Margin="0,0,4,0" Fill="{Binding Brush}" RadiusX="1" RadiusY="1" />
+                                        <TextBlock Style="{StaticResource Label}" Text="{Binding Label}" Typography.NumeralAlignment="Tabular" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Margin="0,2,0,0" Style="{StaticResource Label}" Text="{Binding StatsText}"
+                                   Typography.NumeralAlignment="Tabular" />
+                    </StackPanel>
+                </StackPanel>
 
-            <!-- 健康 -->
-            <StackPanel Visibility="{Binding IsDetailed, Converter={StaticResource BoolToVisibility}}">
-                <TextBlock Style="{StaticResource Section}" Text="{l:Tr overlay.section.health}" />
-                <TextBlock Style="{StaticResource Small}" Text="{Binding HealthText}" />
-            </StackPanel>
-            <TextBlock Margin="0,6,0,0" FontSize="11" Foreground="#FFE57373" Text="{Binding ErrorText}" TextWrapping="Wrap"
-                       Visibility="{Binding ErrorText, Converter={StaticResource NullToCollapsed}}" />
-            <TextBlock Margin="0,6,0,0" FontSize="10" Foreground="#66FFFFFF" Text="{l:Tr overlay.hotkeys}" />
-        </StackPanel>
-    </Border>
+                <!-- ③ 思考：占用剩余空间，放不下时先省略较早的思考 -->
+                <DockPanel Grid.Row="3" Margin="0,10,0,0" ClipToBounds="True" Opacity="{Binding ContentOpacity}"
+                           Visibility="{Binding HasThoughts, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel DockPanel.Dock="Top">
+                        <TextBlock DockPanel.Dock="Left" FontSize="11" Foreground="{StaticResource HudThink}" Text="{l:Tr overlay.thought}" />
+                        <TextBlock Margin="6,0,0,0" Style="{StaticResource Label}" Text="{Binding ThoughtMeta}" />
+                    </DockPanel>
+                    <TextBlock Margin="0,3,0,0" DockPanel.Dock="Top" LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                               MaxHeight="{Binding LatestThoughtMaxHeight}" Text="{Binding LatestThought, NotifyOnTargetUpdated=True}"
+                               TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
+                        <TextBlock.Triggers>
+                            <!-- 新思考淡入 150 ms -->
+                            <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </TextBlock.Triggers>
+                    </TextBlock>
+                    <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding OlderThoughts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <o:FitStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type o:ThoughtLine}">
+                                <DockPanel Margin="0,2,0,0" Opacity="{Binding Opacity}">
+                                    <TextBlock Width="58" DockPanel.Dock="Left" Style="{StaticResource Label}" Text="{Binding Ago}" />
+                                    <TextBlock Foreground="{StaticResource HudSecondary}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+
+                <!-- ④ 动作、详细档计数、热键提示（固定在底部） -->
+                <StackPanel Grid.Row="4">
+                    <StackPanel Margin="0,8,0,0" Opacity="{Binding ContentOpacity}">
+                        <TextBlock Style="{StaticResource Label}" Text="{l:Tr overlay.action}" />
+                        <Grid Height="34" Margin="0,4,0,0">
+                            <TextBlock VerticalAlignment="Center" Foreground="{StaticResource HudMuted}" Text="{l:Tr overlay.waitingAction}"
+                                       Visibility="{Binding HasAction, Converter={StaticResource InverseBoolToVisibility}}" />
+                            <DockPanel Visibility="{Binding HasAction, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Width="78" Margin="10,0,0,0" VerticalAlignment="Center" DockPanel.Dock="Right">
+                                    <TextBlock Style="{StaticResource Label}" Text="{l:Tr overlay.mouse}" />
+                                    <DockPanel>
+                                        <TextBlock Margin="0,0,4,0" DockPanel.Dock="Left" FontSize="14" Foreground="{StaticResource HudThink}"
+                                                   Text="{Binding MouseArrow}" />
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding MouseText}" TextTrimming="CharacterEllipsis"
+                                                   Typography.NumeralAlignment="Tabular" />
+                                    </DockPanel>
+                                </StackPanel>
+                                <ItemsControl ItemsSource="{Binding Slices}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <!-- 一批 6 个切片（每格 33 ms），不足 6 个时其余位置留空 -->
+                                            <UniformGrid Columns="6" Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type o:SliceCell}">
+                                            <Border Height="34" Margin="0,0,3,0" Background="{StaticResource HudCell}" ClipToBounds="True"
+                                                    CornerRadius="5">
+                                                <Grid>
+                                                    <TextBlock Margin="2,0" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11"
+                                                               FontWeight="SemiBold" LineHeight="13" LineStackingStrategy="BlockLineHeight"
+                                                               Text="{Binding Keys}" TextAlignment="Center" TextTrimming="CharacterEllipsis">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                                                        <Setter Property="Foreground" Value="{StaticResource HudMuted}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Margin="0,1,3,0" HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="9"
+                                                               Foreground="{StaticResource HudThink}" Text="{Binding Arrow}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </Grid>
+                        <TextBlock Margin="0,4,0,0" Style="{StaticResource Label}" Text="{Binding ActionDetail}"
+                                   Visibility="{Binding ActionDetail, Converter={StaticResource NullToCollapsed}}" />
+                    </StackPanel>
+
+                    <TextBlock Margin="0,8,0,0" Opacity="{Binding ContentOpacity}" Style="{StaticResource Label}"
+                               Text="{Binding CountersText}" Typography.NumeralAlignment="Tabular"
+                               Visibility="{Binding CountersText, Converter={StaticResource NullToCollapsed}}" />
+                    <TextBlock Margin="0,8,0,0" FontSize="10" Foreground="{StaticResource HudMuted}" Text="{l:Tr overlay.hotkeys}"
+                               TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding ShowHotkeys, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

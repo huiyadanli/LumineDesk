@@ -111,6 +111,17 @@ internal static partial class User32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool ShowWindow(nint window, int command);
 
+    /// <summary>FLASHW_TRAY：闪烁任务栏按钮。</summary>
+    public const uint FlashTray = 0x2;
+
+    /// <summary>FLASHW_TIMERNOFG：一直闪烁到窗口回到前台。</summary>
+    public const uint FlashTimerNoForeground = 0xC;
+
+    /// <summary>闪烁窗口的任务栏按钮，不抢焦点。</summary>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool FlashWindowEx(in FlashInfo info);
+
     /// <summary>标题长度。</summary>
     [LibraryImport("user32.dll", EntryPoint = "GetWindowTextLengthW")]
     public static partial int GetWindowTextLength(nint window);

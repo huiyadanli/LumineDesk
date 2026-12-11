@@ -5,6 +5,7 @@ using LumineDesk.Core.Ports;
 using LumineDesk.Core.Protocol;
 using LumineDesk.Core.Telemetry;
 using Microsoft.Extensions.Logging;
+using LumineDesk.Core.Application;
 
 namespace LumineDesk.Core.Agent;
 
@@ -289,7 +290,10 @@ public sealed class AgentLoop
                         // 可恢复的错误一直重试直到停止；永久性错误立即结束。
                         if (!record.GetBool("retryable", defaultValue: true))
                         {
-                            throw new InvalidOperationException($"Inference stopped for a non-retryable error: {error}");
+                            // 类别按状态码和错误类型确定，消息与原版相同。
+                            throw new SessionFailureException(
+                                SessionFailureClassifier.Classify(record.GetInt("http_status"), record.GetString("error_type")),
+                                $"Inference stopped for a non-retryable error: {error}");
                         }
 
                         if (invalidOutput)

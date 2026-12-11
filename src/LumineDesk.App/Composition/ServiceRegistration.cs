@@ -63,24 +63,32 @@ public static class ServiceRegistration
         services.AddSingleton<SessionController>();
         services.AddSingleton<ProcessSafety>();
         services.AddSingleton<FolderLauncher>();
-        services.AddSingleton<RunViewModel>();
-        services.AddSingleton<PromptsViewModel>();
+        services.AddSingleton<DesktopShell>();
+        services.AddSingleton<WindowManager>();
+        services.AddSingleton<OverlayController>();
+
+        // 主窗口（设计 6.3、6.4）。
+        services.AddSingleton<ConnectStepViewModel>();
+        services.AddSingleton<WindowStepViewModel>();
+        services.AddSingleton<RunPanelViewModel>();
+        services.AddSingleton<LauncherViewModel>();
+        services.AddSingleton<MainWindow>();
+
+        // 设置、高级参数、提示词、诊断：非模态单例窗口，关闭即隐藏，保留输入与滚动位置。
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<AdvancedSettingsViewModel>();
+        services.AddSingleton<PromptsViewModel>();
         services.AddSingleton<DetailsViewModel>();
         services.AddSingleton<PerformanceViewModel>();
         services.AddSingleton<LogViewModel>();
-        services.AddSingleton<OverlayController>();
-
-        // 主窗口与左侧菜单对应的页面（单例：切换页面后保留输入和滚动位置）。
-        services.AddSingleton<ServiceProviderPageProvider>();
-        services.AddSingleton<HomePage>();
+        services.AddSingleton<PromptsPage>();
         services.AddSingleton<RecordsPage>();
         services.AddSingleton<PerformancePage>();
-        services.AddSingleton<PromptsPage>();
         services.AddSingleton<LogPage>();
-        services.AddSingleton<SettingsPage>();
-        services.AddSingleton<MainWindowViewModel>();
-        services.AddSingleton<MainWindow>();
+        services.AddSingleton<SettingsWindow>();
+        services.AddSingleton<AdvancedSettingsWindow>();
+        services.AddSingleton<PromptsWindow>();
+        services.AddSingleton<DiagnosticsWindow>();
         return services;
     }
 }

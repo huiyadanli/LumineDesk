@@ -1,6 +1,7 @@
 using System.Globalization;
 using LumineDesk.Core.Ports;
 using Microsoft.Extensions.Logging;
+using LumineDesk.Core.Application;
 
 namespace LumineDesk.Core.Agent;
 
@@ -114,12 +115,12 @@ public sealed partial class GameController
             CheckStop();
             if (_frames.Error is { } error)
             {
-                throw new InvalidOperationException($"Screen capture failed: {error.Message}", error);
+                throw new SessionFailureException(SessionFailureKind.Capture, $"Screen capture failed: {error.Message}", error);
             }
 
             if (_frames.IsClosed)
             {
-                throw new InvalidOperationException("Screen capture closed");
+                throw new SessionFailureException(SessionFailureKind.Capture, "Screen capture closed");
             }
 
             double? staleAge = null;
@@ -155,7 +156,7 @@ public sealed partial class GameController
 
             if (_clock.Now >= deadline)
             {
-                throw new InvalidOperationException($"No fresh screenshot received within {FormatSeconds(timeout)} seconds");
+                throw new SessionFailureException(SessionFailureKind.Capture, $"No fresh screenshot received within {FormatSeconds(timeout)} seconds");
             }
 
             Wait(0.01);

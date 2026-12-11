@@ -11,6 +11,17 @@
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
 
+            <!-- 主窗口：Win 11 中性色层次，控件强调色跟随系统。 -->
+            <SolidColorBrush x:Key="LaunchBackground" Color="#202020" />
+            <SolidColorBrush x:Key="LaunchSurface" Color="#292929" />
+            <SolidColorBrush x:Key="LaunchStroke" Color="#20FFFFFF" />
+            <SolidColorBrush x:Key="LaunchMuted" Color="#C5FFFFFF" />
+            <!-- 语义色（与遮罩一致） -->
+            <SolidColorBrush x:Key="ToneGoodBrush" Color="#4ADE80" />
+            <SolidColorBrush x:Key="ToneWarningBrush" Color="#FBBF24" />
+            <SolidColorBrush x:Key="ToneCriticalBrush" Color="#F87171" />
+            <SolidColorBrush x:Key="ToneNeutralBrush" Color="#8BFFFFFF" />
+
             <!-- 转换器 -->
             <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
             <views:InverseBooleanConverter x:Key="InverseBool" />
@@ -18,8 +29,14 @@
             <views:NullToCollapsedConverter x:Key="NullToCollapsed" />
             <views:NotNullConverter x:Key="NotNull" />
             <views:NullToVisibleConverter x:Key="NullToVisible" />
+            <views:EnumEqualsConverter x:Key="EnumEquals" />
+            <views:EnumToVisibilityConverter x:Key="EnumToVisibility" />
+            <views:FractionWidthConverter x:Key="FractionWidth" />
+            <views:ToneBrushConverter x:Key="ToneBrush" Critical="{StaticResource ToneCriticalBrush}"
+                                      Good="{StaticResource ToneGoodBrush}" Neutral="{StaticResource ToneNeutralBrush}"
+                                      Warning="{StaticResource ToneWarningBrush}" />
 
-            <!-- 卡片：与 Windows 11 设置页一致的圆角、描边和背景 -->
+            <!-- 卡片：与 Windows 11 设置页一致的描边和背景，统一圆角。 -->
             <Style x:Key="CardBorder" TargetType="Border">
                 <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
@@ -28,7 +45,97 @@
                 <Setter Property="Padding" Value="16,12" />
             </Style>
 
-            <!-- 分组标题（设置页、首页的小节） -->
+            <!-- 主窗口的步骤卡片 -->
+            <Style x:Key="StepCard" BasedOn="{StaticResource CardBorder}" TargetType="Border">
+                <Setter Property="Padding" Value="14,12" />
+                <Setter Property="Margin" Value="0,0,0,8" />
+            </Style>
+
+            <!-- 主操作：保留原生键盘焦点与禁用反馈，按下时轻微缩放。 -->
+            <Style x:Key="PrimaryAction" BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                <Setter Property="Appearance" Value="Primary" />
+                <Setter Property="Height" Value="40" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+                <Setter Property="RenderTransform">
+                    <Setter.Value><ScaleTransform /></Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsPressed" Value="True">
+                        <Trigger.EnterActions>
+                            <BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="0.98" Duration="0:0:0.08" />
+                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="0.98" Duration="0:0:0.08" />
+                            </Storyboard></BeginStoryboard>
+                        </Trigger.EnterActions>
+                        <Trigger.ExitActions>
+                            <BeginStoryboard><Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.12" />
+                                <DoubleAnimation Storyboard.TargetProperty="RenderTransform.(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.12" />
+                            </Storyboard></BeginStoryboard>
+                        </Trigger.ExitActions>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <!-- 文字按钮（“更改”“恢复默认”等次要操作） -->
+            <Style x:Key="LinkAction" BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
+                <Setter Property="Appearance" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Padding" Value="8,3" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                <Setter Property="Cursor" Value="Hand" />
+            </Style>
+
+            <!-- 分段按钮（遮罩档位等）：一组 RadioButton 横向排列 -->
+            <Style x:Key="SegmentButton" TargetType="RadioButton">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="Chip" Padding="12,5" Background="Transparent" CornerRadius="4">
+                                <ContentPresenter HorizontalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Chip" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- 分段按钮的外框 -->
+            <Style x:Key="SegmentGroup" TargetType="Border">
+                <Setter Property="Padding" Value="2" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Background" Value="{DynamicResource ControlAltFillColorSecondaryBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+            </Style>
+
+            <!-- 设置行：左侧标题和说明，右侧控件 -->
+            <Style x:Key="SettingRow" TargetType="DockPanel">
+                <Setter Property="Margin" Value="0,6" />
+                <Setter Property="LastChildFill" Value="True" />
+            </Style>
+
+            <!-- 分组标题（设置窗口的小节） -->
             <Style x:Key="SectionHeader" TargetType="TextBlock">
                 <Setter Property="Margin" Value="0,16,0,6" />
                 <Setter Property="FontSize" Value="14" />
@@ -61,27 +168,19 @@
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             </Style>
 
-            <!-- 步骤编号圆点（“开始”页的三步） -->
+            <!-- 步骤编号圆点 -->
             <Style x:Key="StepBadge" TargetType="Border">
                 <Setter Property="Width" Value="22" />
                 <Setter Property="Height" Value="22" />
                 <Setter Property="Margin" Value="0,0,10,0" />
                 <Setter Property="CornerRadius" Value="11" />
-                <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-            </Style>
-
-            <!-- 步骤编号：强调色背景上的文字 -->
-            <Style x:Key="StepNumber" TargetType="TextBlock">
-                <Setter Property="HorizontalAlignment" Value="Center" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="FontSize" Value="12" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                <Setter Property="VerticalAlignment" Value="Top" />
             </Style>
 
             <!-- 步骤标题 -->
             <Style x:Key="StepTitle" TargetType="TextBlock">
                 <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="FontSize" Value="14" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             </Style>

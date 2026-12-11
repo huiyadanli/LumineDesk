@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumineDesk 界面原型</title>
+<!-- 概要设计第 6 节的可视化原型。静态页面，不依赖外部资源；数据均为示例。 -->
+<style>
+  :root {
+    --page: #16181c;
+    --page-text: #e8eaed;
+    --page-muted: #9aa0a6;
+    /* Fluent 深色窗体 */
+    --win-bg: #202020;
+    --win-layer: #2b2b2b;
+    --win-layer-2: #323232;
+    --win-stroke: rgba(255,255,255,.08);
+    --text: #ffffff;
+    --text-2: rgba(255,255,255,.72);
+    --text-3: rgba(255,255,255,.48);
+    --accent: #60cdff;
+    --accent-text: #003a52;
+    --ok: #6ccb5f;
+    --warn: #fce100;
+    --bad: #ff99a4;
+    /* 遮罩 */
+    --hud-bg: rgba(14,17,22,.72);
+    --hud-text: #f2f5f8;
+    --hud-2: rgba(242,245,248,.70);
+    --hud-3: rgba(242,245,248,.45);
+    --hud-ok: #4ade80;
+    --hud-warn: #fbbf24;
+    --hud-bad: #f87171;
+    --hud-think: #5bd1ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--page-text);
+    font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  }
+  .page { max-width: 1480px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; font-weight: 600; }
+  h2 { font-size: 18px; margin: 48px 0 6px; font-weight: 600; }
+  .lead { color: var(--page-muted); margin: 0 0 8px; max-width: 860px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; margin-top: 20px; }
+  .cap { font-size: 12px; color: var(--page-muted); margin: 10px 2px 0; max-width: 480px; }
+  .cap b { color: var(--page-text); font-weight: 600; }
+
+  /* ---------- Fluent 窗口 ---------- */
+  .win {
+    width: 480px; max-width: 100%; background: var(--win-bg); border: 1px solid var(--win-stroke);
+    border-radius: 8px; overflow: hidden; box-shadow: 0 16px 48px rgba(0,0,0,.5); color: var(--text);
+    display: flex; flex-direction: column;
+  }
+  .win.tall { min-height: 600px; }
+  .titlebar { height: 36px; display: flex; align-items: center; padding-left: 12px; font-size: 12px; gap: 8px; }
+  .titlebar .logo { color: var(--accent); font-size: 14px; }
+  .titlebar .sp { flex: 1; }
+  .titlebar .btn { width: 40px; height: 36px; display: grid; place-items: center; color: var(--text-2); font-size: 12px; }
+  .titlebar .more { width: 32px; height: 28px; border-radius: 4px; display: grid; place-items: center; color: var(--text); font-size: 16px; letter-spacing: 1px; }
+  .titlebar .more.hover { background: rgba(255,255,255,.08); }
+  .debugbar { background: rgba(252,225,0,.14); color: #ffe86b; font-size: 12px; padding: 5px 16px; display: flex; gap: 8px; }
+  .debugbar a { margin-left: auto; color: var(--accent); }
+  .body { flex: 1; padding: 8px 16px 16px; }
+  .footer { border-top: 1px solid var(--win-stroke); padding: 14px 16px 12px; background: rgba(255,255,255,.02); }
+
+  /* 步骤 */
+  .step { display: grid; grid-template-columns: 24px 1fr; column-gap: 12px; padding: 10px 0; }
+  .step + .step { border-top: 1px solid var(--win-stroke); }
+  .dot { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; margin-top: 1px; }
+  .dot.cur { background: var(--accent); color: var(--accent-text); }
+  .dot.done { background: var(--ok); color: #0b2a07; }
+  .dot.todo { border: 1.5px solid var(--text-3); color: var(--text-3); }
+  .dot.bad { background: #c42b1c; color: #fff; }
+  .st-head { display: flex; align-items: baseline; gap: 10px; min-height: 24px; }
+  .st-title { font-weight: 600; font-size: 14px; }
+  .st-title.todo { color: var(--text-3); font-weight: 500; }
+  .st-sum { color: var(--text-2); font-size: 12px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .link { color: var(--accent); font-size: 12px; cursor: default; white-space: nowrap; }
+  .st-body { margin-top: 10px; }
+
+  .row { display: flex; gap: 8px; align-items: center; }
+  .input {
+    flex: 1; height: 32px; border-radius: 4px; background: var(--win-layer); border: 1px solid var(--win-stroke);
+    border-bottom: 1px solid rgba(255,255,255,.4); padding: 0 10px; display: flex; align-items: center; font-size: 13px; color: var(--text);
+  }
+  .input.focus { border-bottom: 2px solid var(--accent); }
+  .input .ph { color: var(--text-3); }
+  .button {
+    height: 32px; padding: 0 14px; border-radius: 4px; background: var(--win-layer-2); border: 1px solid var(--win-stroke);
+    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; color: var(--text);
+  }
+  .button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+  .button.danger { background: #c42b1c; color: #fff; border-color: transparent; font-weight: 600; }
+  .button.big { height: 44px; width: 100%; justify-content: center; font-size: 15px; border-radius: 6px; }
+  .button.disabled { background: rgba(255,255,255,.06); color: var(--text-3); }
+  .button.subtle { background: transparent; border-color: transparent; color: var(--text-2); }
+  .fb { font-size: 12px; margin-top: 6px; display: flex; gap: 6px; align-items: center; }
+  .fb.ok { color: var(--ok); } .fb.bad { color: var(--bad); } .fb.muted { color: var(--text-2); }
+  .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(96,205,255,.25); border-top-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--text-3); margin-top: 8px; }
+  .errbox { margin-top: 8px; border-radius: 6px; background: rgba(196,43,28,.16); border: 1px solid rgba(255,153,164,.25); padding: 10px 12px; font-size: 12px; }
+  .errbox .t { font-weight: 600; color: #ffd6da; font-size: 13px; }
+  .errbox .d { color: var(--text-2); margin-top: 2px; }
+  .errbox .more { color: var(--accent); margin-top: 6px; }
+
+  /* 窗口列表 */
+  .list { border: 1px solid var(--win-stroke); border-radius: 6px; overflow: hidden; background: rgba(255,255,255,.02); }
+  .wi { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; position: relative; }
+  .wi + .wi { border-top: 1px solid var(--win-stroke); }
+  .wi.sel { background: rgba(96,205,255,.10); }
+  .wi.sel::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent); }
+  .ico { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; }
+  .wi .t { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wi .p { font-size: 11px; color: var(--text-3); }
+  .wi .fix { font-size: 11px; color: #ffe86b; }
+  .chk { font-size: 12px; white-space: nowrap; }
+  .chk.ok { color: var(--ok); } .chk.warn { color: #ffe86b; }
+  .fold { font-size: 12px; color: var(--text-2); margin: 8px 2px 0; }
+  .kv { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
+  .kv .k { color: var(--text-3); font-size: 12px; }
+  .combo { height: 30px; border-radius: 4px; background: var(--win-layer); border: 1px solid var(--win-stroke); padding: 0 10px; display: flex; align-items: center; justify-content: space-between; }
+  .task { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .why { font-size: 12px; color: var(--text-2); text-align: center; margin-bottom: 8px; }
+  .why.warn { color: #ffe86b; }
+  .hk { font-size: 11px; color: var(--text-3); text-align: center; margin-top: 8px; }
+  .kbd { display: inline-block; padding: 0 5px; border-radius: 3px; border: 1px solid rgba(255,255,255,.18); font-size: 10.5px; line-height: 16px; color: var(--text-2); }
+
+  .progress { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; font-size: 13px; }
+  .progress li { display: flex; gap: 10px; align-items: center; }
+  .progress .ok { color: var(--ok); width: 14px; text-align: center; }
+  .progress .wait { color: var(--text-3); width: 14px; text-align: center; }
+  .progress .now { color: var(--text); }
+  .progress .later { color: var(--text-3); }
+
+  /* 运行面板 */
+  .run { padding: 4px 0; }
+  .run-state { display: flex; align-items: center; gap: 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 15px; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(108,203,95,.2); }
+  .pill.warn i { background: var(--warn); box-shadow: 0 0 0 3px rgba(252,225,0,.18); }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--text-2); }
+  .meta { margin-left: auto; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .card { margin-top: 14px; border-radius: 8px; background: var(--win-layer); border: 1px solid var(--win-stroke); padding: 12px 14px; }
+  .card .lbl { font-size: 11px; color: var(--text-3); }
+  .card .thought { font-size: 13px; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .stats { display: flex; gap: 24px; margin-top: 12px; }
+  .stat .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 12px; font-weight: 400; color: var(--text-2); margin-left: 2px; }
+  .seg { display: inline-flex; border-radius: 4px; overflow: hidden; border: 1px solid var(--win-stroke); }
+  .seg span { font-size: 12px; padding: 4px 10px; color: var(--text-2); background: var(--win-layer); }
+  .seg span.on { background: var(--win-layer-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+  .banner { margin-top: 12px; border-radius: 6px; padding: 10px 12px; background: rgba(252,225,0,.10); border: 1px solid rgba(252,225,0,.25); font-size: 13px; display: flex; align-items: center; gap: 10px; }
+  .banner .count { font-size: 22px; font-weight: 700; color: #ffe86b; font-variant-numeric: tabular-nums; }
+
+  /* 菜单 */
+  .menu { position: absolute; right: 8px; top: 34px; width: 200px; background: #2c2c2c; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 4px; z-index: 2; }
+  .menu div { padding: 7px 10px; font-size: 13px; border-radius: 4px; display: flex; gap: 10px; }
+  .menu div.h { background: rgba(255,255,255,.06); }
+  .menu hr { border: 0; border-top: 1px solid rgba(255,255,255,.08); margin: 4px 0; }
+  .menu .s { color: var(--text-3); margin-left: auto; font-size: 11px; }
+
+  /* 设置 */
+  .form { padding: 4px 20px 16px; }
+  .fg { margin-top: 16px; }
+  .fg h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+  .fr { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--win-stroke); font-size: 13px; }
+  .fr .sub { font-size: 11px; color: var(--text-3); }
+  .fr .sub code { font-family: Consolas, monospace; font-size: 11px; color: var(--text-2); }
+  .toggle { width: 40px; height: 20px; border-radius: 10px; background: var(--accent); position: relative; }
+  .toggle::after { content: ""; position: absolute; right: 4px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent-text); }
+  .toggle.off { background: transparent; border: 1px solid var(--text-2); }
+  .toggle.off::after { left: 4px; right: auto; top: 3px; background: var(--text-2); }
+  .slider { width: 140px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) 60%, rgba(255,255,255,.3) 60%); position: relative; }
+  .slider::after { content: ""; position: absolute; left: 60%; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--accent); border: 3px solid #454545; }
+  .docks { display: grid; grid-template-columns: 1fr 1fr 12px; grid-template-rows: 1fr 1fr; gap: 3px; width: 72px; height: 42px; }
+  .docks span { border-radius: 2px; background: rgba(255,255,255,.08); }
+  .docks span.on { background: var(--accent); }
+  .docks .out { grid-column: 3; grid-row: 1 / span 2; background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.2); }
+  .modified { font-size: 10px; color: #ffe86b; border: 1px solid rgba(252,225,0,.35); border-radius: 8px; padding: 0 6px; margin-left: 6px; }
+  .warnbar { margin: 4px 20px 0; background: rgba(252,225,0,.10); border: 1px solid rgba(252,225,0,.25); border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #ffe86b; }
+
+  /* ---------- 游戏画面（示意，纯 CSS） ---------- */
+  .scene {
+    position: relative; width: 100%; max-width: 1448px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden;
+    background:
+      radial-gradient(ellipse 60% 40% at 70% 25%, rgba(255,240,200,.85), rgba(255,240,200,0) 60%),
+      linear-gradient(180deg, #8ec5ff 0%, #bfe0ff 42%, #e9f3e2 52%, #6fae5b 53%, #4d8a3f 75%, #3b6f31 100%);
+    box-shadow: 0 16px 48px rgba(0,0,0,.5);
+  }
+  .scene.dusk { background:
+      radial-gradient(ellipse 50% 35% at 30% 30%, rgba(255,190,120,.9), rgba(255,190,120,0) 60%),
+      linear-gradient(180deg, #3b3f6e 0%, #c4718c 40%, #f2b27a 52%, #3e4a3a 53%, #2b3528 100%); }
+  .scene::before { /* 远山 */
+    content: ""; position: absolute; left: -5%; right: -5%; top: 38%; height: 18%;
+    background: radial-gradient(ellipse 18% 100% at 15% 100%, #7aa6c9 98%, transparent 100%),
+                radial-gradient(ellipse 22% 120% at 45% 100%, #6c98bd 98%, transparent 100%),
+                radial-gradient(ellipse 20% 90% at 80% 100%, #7fa9cb 98%, transparent 100%);
+    opacity: .8;
+  }
+  .scene::after { /* 准星 */
+    content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 0 0 2px rgba(0,0,0,.25);
+  }
+  .scene .minimap { position: absolute; left: 3%; top: 4%; width: 11%; aspect-ratio: 1; border-radius: 50%; background: rgba(30,40,50,.55); border: 2px solid rgba(255,255,255,.5); }
+  .scene .hud { position: absolute; left: 2.5%; bottom: 4%; }
+  .scene .hud.tr { left: auto; right: 2.5%; top: 4%; bottom: auto; }
+  .scale { transform-origin: bottom left; }
+
+  /* ---------- 遮罩 HUD ---------- */
+  .hud {
+    width: 360px; padding: 12px 14px 12px; border-radius: 12px; background: var(--hud-bg);
+    border: 1px solid rgba(255,255,255,.10); box-shadow: 0 10px 30px rgba(0,0,0,.40);
+    color: var(--hud-text); font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,.45);
+    font-size: 13px; line-height: 1.45;
+  }
+  .hud.wide { width: 420px; }
+  .h-state { display: flex; align-items: center; gap: 8px; }
+  .h-state .s { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+  .h-state .s i { width: 7px; height: 7px; border-radius: 50%; background: var(--hud-ok); box-shadow: 0 0 6px var(--hud-ok); }
+  .h-state .s.warn i { background: var(--hud-warn); box-shadow: 0 0 6px var(--hud-warn); }
+  .h-state .s.bad i { background: var(--hud-bad); box-shadow: 0 0 6px var(--hud-bad); }
+  .h-state .m { font-size: 11px; color: var(--hud-2); border: 1px solid rgba(255,255,255,.14); border-radius: 9px; padding: 0 7px; }
+  .h-state .m.dbg { color: #fde68a; border-color: rgba(251,191,36,.4); }
+  .h-state .r { margin-left: auto; font-size: 11px; color: var(--hud-3); }
+  .ctx { height: 2px; border-radius: 1px; background: rgba(255,255,255,.10); margin: 8px 0 10px; position: relative; }
+  .ctx b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1px; background: var(--hud-think); opacity: .85; }
+  .ctx-row { display: flex; align-items: center; gap: 8px; margin: 8px 0 10px; font-size: 11px; color: var(--hud-3); }
+  .ctx-row .ctx { flex: 1; margin: 0; }
+  .sec { font-size: 11px; color: var(--hud-3); letter-spacing: .02em; display: flex; gap: 6px; align-items: baseline; }
+  .sec .think { color: var(--hud-think); font-weight: 600; }
+  .lat { display: flex; align-items: flex-end; gap: 12px; margin-top: 2px; }
+  .lat .big { font-size: 26px; font-weight: 650; line-height: 1; letter-spacing: -.01em; }
+  .lat .big small { font-size: 12px; font-weight: 500; margin-left: 2px; color: var(--hud-2); }
+  .ok-c { color: var(--hud-ok); } .warn-c { color: var(--hud-warn); } .bad-c { color: var(--hud-bad); }
+  .spark { flex: 1; height: 28px; display: flex; align-items: flex-end; gap: 1px; position: relative; }
+  .spark span { flex: 1; border-radius: 1px 1px 0 0; opacity: .85; }
+  .spark .budget { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(251,191,36,.55); }
+  .lat-sub { font-size: 11px; color: var(--hud-2); margin-top: 4px; display: flex; gap: 10px; }
+  .lat-sub .dim { color: var(--hud-3); }
+  .stack { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 8px; gap: 1px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10.5px; color: var(--hud-3); margin-top: 4px; }
+  .legend i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
+  .blk { margin-top: 12px; }
+  .t-new { margin-top: 3px; font-size: 13.5px; color: var(--hud-text); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .t-old { display: grid; grid-template-columns: 44px 1fr; gap: 6px; font-size: 12px; color: var(--hud-2); margin-top: 4px; }
+  .t-old .ago { color: var(--hud-3); font-size: 11px; }
+  .t-old .tx { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-old.o2 { opacity: .7; }
+  .t-old.o3 { opacity: .55; } .t-old.o4 { opacity: .45; }
+  .slices { display: flex; gap: 4px; margin-top: 5px; align-items: stretch; }
+  .sl { flex: 1; min-height: 34px; border-radius: 5px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; padding: 3px 0; }
+  .sl .k { font-size: 11px; font-weight: 600; line-height: 1.1; }
+  .sl .k.dim { color: var(--hud-3); font-weight: 400; }
+  .sl .ar { position: absolute; right: 3px; top: 1px; font-size: 9px; color: var(--hud-think); }
+  .mouse { width: 82px; border-radius: 5px; background: rgba(91,209,255,.10); border: 1px solid rgba(91,209,255,.22); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; line-height: 1.2; }
+  .mouse .a { font-size: 15px; color: var(--hud-think); display: inline-block; }
+  .mouse .n { color: var(--hud-2); font-size: 10.5px; }
+  .act-sub { font-size: 11px; color: var(--hud-3); margin-top: 6px; }
+  .counters { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); font-size: 11px; color: var(--hud-3); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .counters b { color: var(--hud-2); font-weight: 600; }
+  .hbanner { margin: 8px -14px 2px; padding: 7px 14px; font-size: 12.5px; display: flex; gap: 8px; align-items: center; }
+  .hbanner.warn { background: rgba(251,191,36,.16); color: #fde68a; border-top: 1px solid rgba(251,191,36,.25); border-bottom: 1px solid rgba(251,191,36,.25); }
+  .hbanner.bad { background: rgba(248,113,113,.16); color: #fecaca; border-top: 1px solid rgba(248,113,113,.3); border-bottom: 1px solid rgba(248,113,113,.3); }
+  .dimmed { opacity: .6; }
+  .hfoot { margin-top: 10px; font-size: 10.5px; color: var(--hud-3); }
+  .hud.small { width: auto; display: inline-flex; gap: 8px; align-items: center; padding: 7px 12px; border-radius: 999px; font-size: 12px; }
+  .endcard .ttl { font-size: 15px; font-weight: 600; }
+  .endcard .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .endcard .grid4 div { font-size: 11px; color: var(--hud-3); }
+  .endcard .grid4 b { display: block; font-size: 16px; color: var(--hud-text); font-weight: 600; }
+  .errcard .ttl { font-size: 15px; font-weight: 600; color: #fecaca; }
+  .errcard .d { font-size: 12.5px; color: var(--hud-2); margin-top: 4px; }
+
+  .note { font-size: 12px; color: var(--page-muted); margin-top: 8px; }
+  @media (max-width: 1000px) { .scene .hud { transform: scale(.75); transform-origin: bottom left; } .scene .hud.tr { transform-origin: top right; } }
+  @media (max-width: 640px) { .scene .hud { transform: scale(.5); } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>LumineDesk 界面原型</h1>
+  <p class="lead">对应《概要设计》第 6 节。主窗口只走一条主线：连接模型服务 → 选择游戏窗口 → 开始；其他功能收进右上角 ⋯ 菜单。遮罩只回答三个问题：AI 在想什么、反应快不快、正在做什么。所有数据均为示例。</p>
+
+  <!-- ================= 主窗口 ================= -->
+  <h2>1 · 主窗口</h2>
+  <p class="lead">同一时刻只展开当前步骤，已完成的步骤折叠成一行摘要。“开始”固定在底部。</p>
+  <div class="grid">
+
+    <!-- A：首次打开，第 1 步 -->
+    <div>
+      <div class="win tall">
+        <div class="titlebar"><span class="logo">✦</span>LumineDesk<span class="sp"></span><span class="more">⋯</span><span class="btn">—</span><span class="btn">▢</span><span class="btn">✕</span></div>
+        <div class="body">
+          <div class="step">
+            <div class="dot cur">1</div>
+            <div>
+              <div class="st-head"><span class="st-title">连接模型服务</span></div>
+              <div class="st-body">
+                <div class="row"><div class="input focus">http://192.168.1.20:8000</div><span class="button primary">连接</span></div>
+                <div class="fb muted"><span class="spin"></span>正在连接…</div>
+                <div class="hint"><span class="link">需要 API 密钥？</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="step"><div class="dot todo">2</div><div class="st-head"><span class="st-title todo">选择游戏窗口</span></div></div>
+        </div>
+        <div class="footer">
+          <div class="why">先连接模型服务</div>
+          <span class="button big disabled">▶&nbsp; 开始并切换到游戏</span>
+          <div class="hk"><span class="kbd">Ctrl</span> + <span class="kbd">F12</span> 随时停止</div>
+        </div>
+      </div>
+      <p class="cap"><b>A. 首次打开</b>：只有一个地址框和“连接”。连接 = <code>GET /health</code> 并计时，不发推理请求。之后再打开程序会自动连接上次的地址。</p>
+    </div>
+
+    <!-- B：连接失败 -->
+    <div>
+      <div class="win tall">
+        <div class="titlebar"><span class="logo">✦</span>LumineDesk<span class="sp"></span><span class="more">⋯</span><span class="btn">—</span><span class="btn">▢</span><span class="btn">✕</span></div>
+        <div class="body">
+          <div class="step">
+            <div class="dot bad">!</div>
+            <div>
+              <div class="st-head"><span class="st-title">连接模型服务</span></div>
+              <div class="st-body">
+                <div class="row"><div class="input">http://192.168.1.20:8000</div><span class="button">重试</span></div>
+                <div class="errbox">
+                  <div class="t">连不上模型服务</div>
+                  <div class="d">检查地址和端口，确认服务已经启动。</div>
+                  <div class="more">详细信息 ▾</div>
+                </div>
+                <div class="hint"><span class="link">需要 API 密钥？</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="step"><div class="dot todo">2</div><div class="st-head"><span class="st-title todo">选择游戏窗口</span></div></div>
+        </div>
+        <div class="footer">
+          <div class="why">先连接模型服务</div>
+          <span class="button big disabled">▶&nbsp; 开始并切换到游戏</span>
+          <div class="hk"><span class="kbd">Ctrl</span> + <span class="kbd">F12</span> 随时停止</div>
+        </div>
+      </div>
+      <p class="cap"><b>B. 连接失败</b>：说清楚“发生了什么 + 怎么办”，原始异常折叠在“详细信息”里，可复制。</p>
+    </div>
+
+    <!-- C：第 2 步 -->
+    <div>
+      <div class="win tall">
+        <div class="titlebar"><span class="logo">✦</span>LumineDesk<span class="sp"></span><span class="more">⋯</span><span class="btn">—</span><span class="btn">▢</span><span class="btn">✕</span></div>
+        <div class="body">
+          <div class="step">
+            <div class="dot done">✓</div>
+            <div class="st-head"><span class="st-title">模型服务</span><span class="st-sum">192.168.1.20:8000 · 思考模式 · 上下文 32K · 38 ms</span><span class="link">更改</span></div>
+          </div>
+          <div class="step">
+            <div class="dot cur">2</div>
+            <div>
+              <div class="st-head"><span class="st-title">选择游戏窗口</span><span class="st-sum"></span><span class="link">⟳ 刷新</span></div>
+              <div class="st-body">
+                <div class="list">
+                  <div class="wi sel"><div class="ico" style="background:linear-gradient(135deg,#5b8def,#9b6bdf)">原</div><div><div class="t">原神</div><div class="p">YuanShen.exe</div></div><span class="chk ok">✓ 1920×1080</span></div>
+                  <div class="wi"><div class="ico" style="background:linear-gradient(135deg,#f0c419,#e0443a)">C</div><div><div class="t">Cyberpunk 2077</div><div class="fix">请在游戏设置中改为 1920×1080 窗口模式</div></div><span class="chk warn">⚠ 2560×1440</span></div>
+                </div>
+                <div class="fold">其他窗口（12） ▸</div>
+                <div class="kv"><span class="k">游戏</span><span class="combo">原神 · 中文 <span style="color:var(--text-3)">⌄</span></span><span></span></div>
+                <div class="kv"><span class="k">任务</span><span class="task">推进游戏主线剧情，逐步探索和解锁地图</span><span class="link">✎</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="why">准备就绪</div>
+          <span class="button big primary">▶&nbsp; 开始并切换到游戏</span>
+          <div class="hk"><span class="kbd">Ctrl</span> + <span class="kbd">F12</span> 随时停止</div>
+        </div>
+      </div>
+      <p class="cap"><b>C. 选择窗口</b>：列表而非下拉框；识别出的游戏排前面，其他窗口折叠。不可用的窗口直接给出修复建议。游戏配置自动匹配，任务一行显示，点 ✎ 编辑。</p>
+    </div>
+
+    <!-- D：启动中 + 菜单 -->
+    <div>
+      <div class="win tall" style="position:relative">
+        <div class="titlebar"><span class="logo">✦</span>LumineDesk<span class="sp"></span><span class="more hover">⋯</span><span class="btn">—</span><span class="btn">▢</span><span class="btn">✕</span></div>
+        <div class="menu">
+          <div class="h">⚙&nbsp; 设置</div>
+          <div>✎&nbsp; 提示词</div>
+          <div>📈&nbsp; 诊断<span class="s">记录 · 性能 · 日志</span></div>
+          <hr>
+          <div>📁&nbsp; 打开数据文件夹</div>
+          <div>ⓘ&nbsp; 关于</div>
+        </div>
+        <div class="body">
+          <div class="step">
+            <div class="dot done">✓</div>
+            <div class="st-head"><span class="st-title">模型服务</span><span class="st-sum">192.168.1.20:8000 · 思考模式 · 38 ms</span></div>
+          </div>
+          <div class="step">
+            <div class="dot done">✓</div>
+            <div class="st-head"><span class="st-title">游戏窗口</span><span class="st-sum">原神 · YuanShen.exe · 推进游戏主线剧情…</span></div>
+          </div>
+        </div>
+        <div class="footer">
+          <ul class="progress">
+            <li><span class="ok">✓</span>检查服务</li>
+            <li><span class="ok">✓</span>重置上下文</li>
+            <li class="now"><span class="spin"></span>准备截图和输入</li>
+            <li class="later"><span class="wait">○</span>切换到游戏</li>
+          </ul>
+          <span class="button big disabled">正在启动…</span>
+          <div class="hk"><span class="kbd">Ctrl</span> + <span class="kbd">F12</span> 随时停止</div>
+        </div>
+      </div>
+      <p class="cap"><b>D. 启动中 / ⋯ 菜单</b>：启动步骤逐项打勾，失败就停在那一项并给出说明。设置、提示词、诊断都收在 ⋯ 菜单里。</p>
+    </div>
+
+    <!-- E：运行面板 -->
+    <div>
+      <div class="win">
+        <div class="titlebar"><span class="logo">✦</span>LumineDesk<span class="sp"></span><span class="more">⋯</span><span class="btn">—</span><span class="btn">▢</span><span class="btn">✕</span></div>
+        <div class="body">
+          <div class="run">
+            <div class="run-state"><span class="pill"><i></i>运行中</span><span class="tag">思考模式</span><span class="meta">12:34 · 第 482 步</span></div>
+            <div class="card">
+              <div class="lbl">最新思考 · 3 秒前</div>
+              <div class="thought">前方有宝箱，先靠近再按 F 打开，然后沿小路向北走到传送锚点。</div>
+              <div class="stats">
+                <div class="stat"><div class="lbl">延迟</div><div class="v" style="color:var(--ok)">186<small>ms</small></div></div>
+                <div class="stat"><div class="lbl">推理</div><div class="v">142<small>ms</small></div></div>
+                <div class="stat" style="margin-left:auto;align-self:flex-end"><span class="link">详情 ›</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="row" style="justify-content:space-between">
+            <span style="font-size:12px;color:var(--text-2)">遮罩&nbsp; <span class="seg"><span>隐藏</span><span class="on">标准</span><span>详细</span></span></span>
+            <span class="row"><span class="button">切回游戏</span><span class="button danger">■ 停止</span></span>
+          </div>
+          <div class="hk"><span class="kbd">Ctrl</span>+<span class="kbd">F12</span> 停止 · <span class="kbd">Ctrl</span>+<span class="kbd">F11</span> 切换遮罩</div>
+        </div>
+      </div>
+      <p class="cap"><b>E. 运行中</b>：三步区域换成运行面板。信息主要看遮罩，这里只放状态、最新思考、延迟和控制按钮。</p>
+    </div>
+
+    <!-- F：失焦等待 -->
+    <div>
+      <div class="win">
+        <div class="titlebar"><span class="logo">✦</span>LumineDesk<span class="sp"></span><span class="more">⋯</span><span class="btn">—</span><span class="btn">▢</span><span class="btn">✕</span></div>
+        <div class="body">
+          <div class="run">
+            <div class="run-state"><span class="pill warn"><i></i>已暂停</span><span class="tag">思考模式</span><span class="meta">12:41 · 第 497 步</span></div>
+            <div class="banner"><span class="count">8</span><div>游戏不在前台。<br><span style="color:var(--text-2);font-size:12px">8 秒内切回将继续，超时会停止运行。</span></div></div>
+          </div>
+        </div>
+        <div class="footer">
+          <div class="row" style="justify-content:space-between">
+            <span style="font-size:12px;color:var(--text-2)">遮罩&nbsp; <span class="seg"><span>隐藏</span><span class="on">标准</span><span>详细</span></span></span>
+            <span class="row"><span class="button primary">切回游戏</span><span class="button danger">■ 停止</span></span>
+          </div>
+          <div class="hk"><span class="kbd">Ctrl</span>+<span class="kbd">F12</span> 停止 · <span class="kbd">Ctrl</span>+<span class="kbd">F11</span> 切换遮罩</div>
+        </div>
+      </div>
+      <p class="cap"><b>F. 游戏失焦</b>：此时遮罩随游戏被挡住，倒计时由主窗口显示，“切回游戏”高亮。</p>
+    </div>
+  </div>
+
+  <!-- ================= 遮罩 ================= -->
+  <h2>2 · 遮罩</h2>
+  <p class="lead">半透明深色卡片（背景 72%，可调），点击穿透、不进截图。标准档从上到下：状态 → 延迟 → 最近 3 条思考 → 当前动作。延迟按 200 ms 预算着色：绿 ≤ 200，琥珀 ≤ 400，红 &gt; 400。示意画面代表 1920×1080 客户区，为便于阅读，遮罩相对画面放大约 1.3 倍。</p>
+
+  <div class="grid">
+    <div style="width:100%">
+      <div class="scene">
+        <div class="minimap"></div>
+        <div class="hud" id="hud-standard">
+          <div class="h-state"><span class="s"><i></i>运行中</span><span class="m">思考模式</span><span class="r">12:34 · #482</span></div>
+          <div class="ctx"><b style="width:38%"></b></div>
+          <div class="sec">延迟</div>
+          <div class="lat"><span class="big ok-c">186<small>ms</small></span><div class="spark" data-spark="std"></div></div>
+          <div class="lat-sub">推理 142 ms</div>
+          <div class="blk">
+            <div class="sec"><span class="think">思考</span>3 秒前</div>
+            <div class="t-new">前方有宝箱，先靠近再按 F 打开，然后沿小路向北走到传送锚点。</div>
+            <div class="t-old"><span class="ago">12 秒前</span><span class="tx">向左转，寻找附近的传送锚点</span></div>
+            <div class="t-old o2"><span class="ago">25 秒前</span><span class="tx">对话结束，继续跟随任务指引前进</span></div>
+          </div>
+          <div class="blk">
+            <div class="sec">动作</div>
+            <div class="slices" data-slices="a"></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap" style="max-width:960px"><b>标准档（默认）</b>：状态行下的细线是上下文占用（不显示数字）。最新思考最多 4 行，较早两条各 1 行。动作画成 6 个 33 ms 切片，带箭头的格有鼠标位移，右侧是这一批的鼠标合计。</p>
+    </div>
+
+    <div style="width:100%">
+      <div class="scene dusk">
+        <div class="minimap"></div>
+        <div class="hud wide">
+          <div class="h-state"><span class="s"><i></i>运行中</span><span class="m">思考模式</span><span class="r">12:34 · #482</span></div>
+          <div class="ctx-row"><div class="ctx"><b style="width:38%"></b></div><span>12.3K / 32K</span><span>思考历史 3/5 轮</span></div>
+          <div class="sec">延迟</div>
+          <div class="lat"><span class="big warn-c">243<small>ms</small></span><div class="spark" data-spark="det"></div></div>
+          <div class="stack">
+            <span style="flex:18;background:#94a3b8"></span><span style="flex:6;background:#a78bfa"></span><span style="flex:31;background:#5bd1ff"></span><span style="flex:148;background:#4ade80"></span><span style="flex:40;background:#fbbf24"></span>
+          </div>
+          <div class="legend"><span><i style="background:#94a3b8"></i>帧龄 18</span><span><i style="background:#a78bfa"></i>编码 6</span><span><i style="background:#5bd1ff"></i>网络 31</span><span><i style="background:#4ade80"></i>服务端 148</span><span><i style="background:#fbbf24"></i>等待执行 40</span></div>
+          <div class="lat-sub"><span>推理 185 ms</span><span class="dim">近 60 步 中位 182 · P95 240 · 超预算 12%</span></div>
+          <div class="blk">
+            <div class="sec"><span class="think">思考</span>3 秒前 · 已 4 步未思考 · 6 步后强制思考</div>
+            <div class="t-new">前方有宝箱，先靠近再按 F 打开，然后沿小路向北走到传送锚点。注意右侧有敌人巡逻，绕开它们。</div>
+            <div class="t-old"><span class="ago">12 秒前</span><span class="tx">向左转，寻找附近的传送锚点</span></div>
+            <div class="t-old o2"><span class="ago">25 秒前</span><span class="tx">对话结束，继续跟随任务指引前进</span></div>
+            <div class="t-old o3"><span class="ago">41 秒前</span><span class="tx">跳过剧情对话，按 F 继续</span></div>
+            <div class="t-old o4"><span class="ago">58 秒前</span><span class="tx">打开地图确认任务位置</span></div>
+          </div>
+          <div class="blk">
+            <div class="sec">动作</div>
+            <div class="slices" data-slices="a"></div>
+            <div class="act-sub">按住 W、Shift · 动作衔接：延长 66 ms（画面仍在移动）</div>
+          </div>
+          <div class="counters"><span>重试 <b>2</b></span><span>无效动作 <b>1</b></span><span>接管 <b>3</b> 次</span><span>失焦 <b>0</b> 次</span><span>上下文重置 <b>0</b></span></div>
+        </div>
+      </div>
+      <p class="cap" style="max-width:960px"><b>详细档</b>（Ctrl+F11 切换）：再加延迟分段条和 P50/P95、上下文数字、5 条思考与强制思考倒计时、按住的键和动作衔接、计数。</p>
+    </div>
+  </div>
+
+  <h3 style="margin:36px 0 0;font-size:15px;font-weight:600">异常与会话前后</h3>
+  <div class="grid">
+    <div>
+      <div class="scene" style="width:460px">
+        <div class="hud">
+          <div class="h-state"><span class="s warn"><i></i>已暂停</span><span class="m">思考模式</span><span class="r">12:36 · #489</span></div>
+          <div class="hbanner warn">✋ 你在操作鼠标，已暂停 · 停手后自动继续</div>
+          <div class="dimmed">
+            <div class="ctx" style="margin-top:6px"><b style="width:39%"></b></div>
+            <div class="sec">延迟</div>
+            <div class="lat"><span class="big ok-c">191<small>ms</small></span><div class="spark" data-spark="std"></div></div>
+            <div class="blk">
+              <div class="sec"><span class="think">思考</span>9 秒前</div>
+              <div class="t-new">打开宝箱后，沿小路向北。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>人手接管</b>：横幅替换注意力焦点，其余内容降到 60%。</p>
+    </div>
+    <div>
+      <div class="scene" style="width:460px">
+        <div class="hud">
+          <div class="h-state"><span class="s warn"><i></i>重试中</span><span class="m">思考模式</span><span class="r">12:38 · #491</span></div>
+          <div class="hbanner warn">⟳ 服务暂时不可用，2 秒后重试（第 3 次）</div>
+          <div class="dimmed">
+            <div class="ctx" style="margin-top:6px"><b style="width:39%"></b></div>
+            <div class="sec">延迟</div>
+            <div class="lat"><span class="big bad-c">612<small>ms</small></span><div class="spark" data-spark="bad"></div></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>重试退避</b>：同理，还有“模型输出无法识别（3/5）”“正在重置上下文”。</p>
+    </div>
+    <div>
+      <div class="scene" style="width:460px">
+        <div class="hud errcard">
+          <div class="h-state"><span class="s bad"><i></i>已停止</span><span class="r">运行 12:41</span></div>
+          <div style="margin-top:8px" class="ttl">游戏离开前台超过 10 秒</div>
+          <div class="d">运行时请保持游戏在前台；要用其他程序时先按 Ctrl+F12 停止。</div>
+        </div>
+      </div>
+      <p class="cap"><b>出错结束</b>：错误卡片显示 10 秒后淡出；主窗口同步显示并闪烁任务栏。</p>
+    </div>
+    <div>
+      <div class="scene" style="width:460px">
+        <div class="hud endcard">
+          <div class="h-state"><span class="s"><i style="background:var(--hud-3);box-shadow:none"></i>已停止</span><span class="r">Ctrl+F12</span></div>
+          <div class="grid4"><div>时长<b>34:12</b></div><div>步数<b>9,850</b></div><div>平均延迟<b class="ok-c">188 ms</b></div><div>思考<b>412 次</b></div></div>
+        </div>
+      </div>
+      <p class="cap"><b>正常结束</b>：总结卡片 5 秒后淡出。</p>
+    </div>
+    <div>
+      <div class="scene" style="width:460px">
+        <div class="hud small"><span class="spin"></span>LumineDesk 正在启动…</div>
+      </div>
+      <p class="cap"><b>启动中</b>：只显示一枚胶囊；空闲时不显示任何东西。</p>
+    </div>
+  </div>
+
+  <!-- ================= 设置 ================= -->
+  <h2>3 · 设置与高级参数</h2>
+  <p class="lead">设置只放普通用户会改的项；影响与原版一致性的参数藏在“高级参数”里，并显示参数原名、标出已修改项。</p>
+  <div class="grid">
+    <div>
+      <div class="win" style="width:440px">
+        <div class="titlebar"><span>设置</span><span class="sp"></span><span class="btn">✕</span></div>
+        <div class="form">
+          <div class="fg"><h4>常规</h4>
+            <div class="fr"><div>界面语言</div><span class="combo" style="min-width:130px">跟随系统 <span style="color:var(--text-3)">⌄</span></span></div>
+          </div>
+          <div class="fg"><h4>操作</h4>
+            <div class="fr"><div>我动鼠标时暂停 AI<div class="sub">停手后自动继续</div></div><span class="toggle"></span></div>
+          </div>
+          <div class="fg"><h4>遮罩</h4>
+            <div class="fr"><div>默认显示</div><span class="seg"><span>隐藏</span><span class="on">标准</span><span>详细</span></span></div>
+            <div class="fr"><div>位置<div class="sub">左下角</div></div><div class="docks"><span></span><span></span><span class="out" style="grid-row:1/span 2"></span><span class="on"></span><span></span></div></div>
+            <div class="fr"><div>背景不透明度<div class="sub">72%，只影响背景</div></div><div class="slider"></div></div>
+          </div>
+          <div class="fg"><h4>服务</h4>
+            <div class="fr"><div>API 密钥</div><span class="link">已设置 · 更改</span></div>
+          </div>
+          <div class="fg"><h4>数据</h4>
+            <div class="fr" style="border:0"><span class="row"><span class="button">打开执行记录</span><span class="button">打开程序日志</span></span><span></span></div>
+          </div>
+          <div style="margin-top:14px"><span class="link">高级参数…</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="win" style="width:560px">
+        <div class="titlebar"><span>高级参数</span><span class="sp"></span><span class="btn">✕</span></div>
+        <div class="warnbar">这些参数会影响 AI 的表现。与原版默认值不同时效果可能变差，不清楚用途请不要修改。</div>
+        <div class="form">
+          <div class="fg"><h4>模型请求</h4>
+            <div class="fr"><div>模型名称<div class="sub"><code>model</code></div></div><div class="input" style="width:160px;flex:none">Lumine2</div></div>
+            <div class="fr"><div>最大生成长度<span class="modified">已修改</span><div class="sub"><code>max_tokens</code> · 默认 512 · <span class="link">恢复默认</span></div></div><div class="input" style="width:160px;flex:none">768</div></div>
+            <div class="fr"><div>请求超时<div class="sub">秒</div></div><div class="input" style="width:160px;flex:none">60</div></div>
+          </div>
+          <div class="fg"><h4>画面</h4>
+            <div class="fr"><div>截图方式<div class="sub">截不到画面时再换</div></div><span class="combo" style="min-width:160px">WGC（推荐） <span style="color:var(--text-3)">⌄</span></span></div>
+            <div class="fr"><div>发送画面尺寸<div class="sub"><code>frame_size</code></div></div><span class="combo" style="min-width:160px">1280×720 <span style="color:var(--text-3)">⌄</span></span></div>
+          </div>
+          <div class="fg"><h4>动作</h4>
+            <div class="fr"><div>动作衔接<div class="sub"><code>action_continuity</code></div></div><span class="combo" style="min-width:160px">default <span style="color:var(--text-3)">⌄</span></span></div>
+            <div class="fr"><div>最长延长<div class="sub"><code>max_extension_ms</code> · 0~250</div></div><div class="input" style="width:160px;flex:none">180</div></div>
+          </div>
+          <div class="fg"><h4>人手接管 · 会话 · 记录 · 开发者</h4>
+            <div class="fr"><div>停手后恢复等待<div class="sub"><code>user_mouse_pause_ms</code></div></div><div class="input" style="width:160px;flex:none">750</div></div>
+            <div class="fr"><div>模拟模型服务<div class="sub">不连服务，生成随机动作</div></div><span class="toggle off"></span></div>
+          </div>
+          <div class="row" style="margin-top:14px;justify-content:space-between"><span class="hint" style="margin:0">共 1 项已修改</span><span class="button">全部恢复默认</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">诊断窗口（运行记录 / 性能 / 日志三个页签）和提示词窗口沿用现有页面内容，此处不再画出。</p>
+</div>
+
+<script>
+  // 示例数据：近 60 步端到端延迟（ms），按 200 ms 预算着色。
+  function series(seed, base, spread, spikes) {
+    const out = []; let x = seed;
+    for (let i = 0; i < 60; i++) {
+      x = (x * 9301 + 49297) % 233280;
+      let v = base + (x / 233280 - 0.5) * spread;
+      if (spikes.includes(i)) v *= 1.9;
+      out.push(Math.round(v));
+    }
+    return out;
+  }
+  const data = {
+    std: series(7, 182, 60, [14, 41]),
+    det: series(3, 196, 80, [9, 33, 52, 59]),
+    bad: series(5, 230, 90, [44, 50, 55, 57, 58, 59]),
+  };
+  function color(v) { return v <= 200 ? '#4ade80' : v <= 400 ? '#fbbf24' : '#f87171'; }
+  document.querySelectorAll('[data-spark]').forEach(el => {
+    const vals = data[el.dataset.spark];
+    const max = 450;
+    vals.forEach(v => {
+      const s = document.createElement('span');
+      s.style.height = Math.max(2, Math.min(100, v / max * 100)) + '%';
+      s.style.background = color(v);
+      el.appendChild(s);
+    });
+    const b = document.createElement('div');
+    b.className = 'budget'; b.style.bottom = (200 / max * 100) + '%';
+    el.appendChild(b);
+  });
+
+  // 示例动作：6 个切片（按键 + 是否有鼠标位移），以及本批鼠标合计。
+  const slices = [
+    { k: ['W'], m: '↗' }, { k: ['W'], m: '↗' }, { k: ['W', '⇧'], m: '' },
+    { k: ['W', '⇧'], m: '' }, { k: ['W'], m: '→' }, { k: ['F'], m: '' },
+  ];
+  document.querySelectorAll('[data-slices]').forEach(el => {
+    slices.forEach(s => {
+      const d = document.createElement('div'); d.className = 'sl';
+      d.innerHTML = s.k.length ? s.k.map(k => `<span class="k">${k}</span>`).join('') : '<span class="k dim">—</span>';
+      if (s.m) d.innerHTML += `<span class="ar">${s.m}</span>`;
+      el.appendChild(d);
+    });
+    const m = document.createElement('div'); m.className = 'mouse';
+    m.innerHTML = '<span class="a" style="transform:rotate(-14deg)">➜</span><span class="n">+24, −6</span>';
+    el.appendChild(m);
+  });
+</script>
+</body>
+</html>

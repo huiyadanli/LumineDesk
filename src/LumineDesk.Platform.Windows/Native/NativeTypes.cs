@@ -256,3 +256,23 @@ internal struct BitmapInfoHeader
     /// <summary>重要颜色数。</summary>
     public uint ClrImportant;
 }
+
+/// <summary>FLASHWINFO。</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct FlashInfo
+{
+    /// <summary>结构大小。</summary>
+    public uint Size;
+
+    /// <summary>窗口句柄。</summary>
+    public nint Window;
+
+    /// <summary>FLASHW_* 标志。</summary>
+    public uint Flags;
+
+    /// <summary>闪烁次数。</summary>
+    public uint Count;
+
+    /// <summary>闪烁间隔（毫秒），0 表示默认。</summary>
+    public uint Timeout;
+}

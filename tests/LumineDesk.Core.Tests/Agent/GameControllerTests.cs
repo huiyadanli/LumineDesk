@@ -2,6 +2,7 @@ using LumineDesk.Core.Agent;
 using LumineDesk.Core.Protocol;
 using LumineDesk.Core.Telemetry;
 using LumineDesk.Core.Tests.Fakes;
+using LumineDesk.Core.Application;
 
 namespace LumineDesk.Core.Tests.Agent;
 
@@ -104,9 +105,10 @@ public class GameControllerTests
             }
         };
 
-        var error = Assert.Throws<InvalidOperationException>(() =>
+        var error = Assert.Throws<SessionFailureException>(() =>
             env.Game.Step([new ActionSlice(0, 0, 0, ["w"]), new ActionSlice(0, 0, 0, ["w"])]));
         Assert.Contains("focus was lost", error.Message);
+        Assert.Equal(SessionFailureKind.FocusTimeout, error.Kind);
         Assert.Empty(env.Game.ActiveKeys);
         Assert.False(env.Window.CursorClip);
     }
@@ -135,8 +137,9 @@ public class GameControllerTests
         using var env = new TestEnvironment();
         env.Window.LoseFocus();
         env.Window.AcceptForegroundRequest = false;
-        var error = Assert.Throws<InvalidOperationException>(() => env.Game.Observe());
+        var error = Assert.Throws<SessionFailureException>(() => env.Game.Observe());
         Assert.Contains("Unable to focus", error.Message);
+        Assert.Equal(SessionFailureKind.FocusTimeout, error.Kind);
         Assert.Contains(env.Monitor.Statuses, status => status.State == AgentState.FocusLost);
     }
 
@@ -146,7 +149,7 @@ public class GameControllerTests
     {
         using var env = new TestEnvironment();
         env.Window.Closed = true;
-        Assert.Throws<InvalidOperationException>(() => env.Game.Observe());
+        Assert.Equal(SessionFailureKind.WindowLost, Assert.Throws<SessionFailureException>(() => env.Game.Observe()).Kind);
     }
 
     /// <summary>画面陈旧且超时没有新帧时报错。</summary>
@@ -164,8 +167,9 @@ public class GameControllerTests
 
         env.Frames.Frozen = true;
         Thread.Sleep(100);
-        var error = Assert.Throws<InvalidOperationException>(() => env.Game.ReadObservation());
+        var error = Assert.Throws<SessionFailureException>(() => env.Game.ReadObservation());
         Assert.Contains("No fresh screenshot", error.Message);
+        Assert.Equal(SessionFailureKind.Capture, error.Kind);
         Assert.All(env.Frames.Issued, frame => Assert.True(frame.Disposed));
     }
 
@@ -175,11 +179,11 @@ public class GameControllerTests
     {
         using var env = new TestEnvironment();
         env.Frames.Error = new IOException("device lost");
-        Assert.Contains("device lost", Assert.Throws<InvalidOperationException>(() => env.Game.ReadObservation()).Message);
+        Assert.Contains("device lost", Assert.Throws<SessionFailureException>(() => env.Game.ReadObservation()).Message);
 
         env.Frames.Error = null;
         env.Frames.Empty = true;
-        Assert.Throws<InvalidOperationException>(() => env.Game.ReadObservation());
+        Assert.Equal(SessionFailureKind.Capture, Assert.Throws<SessionFailureException>(() => env.Game.ReadObservation()).Kind);
     }
 
     /// <summary>复位时关闭 CapsLock、松开 Shift/Alt，并丢弃复位前截到的帧。</summary>

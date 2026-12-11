@@ -21,7 +21,7 @@ public sealed partial class PromptsViewModel : ObservableObject
     /// <summary>设置（读取游戏的指令用于预览）。</summary>
     private readonly SettingsService _settings;
 
-    /// <summary>消息（通知 “开始” 页刷新游戏列表）。</summary>
+    /// <summary>消息（通知主窗口第 2 步刷新游戏列表）。</summary>
     private readonly IMessenger _messenger;
 
     /// <summary>翻译。</summary>

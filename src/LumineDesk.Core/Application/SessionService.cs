@@ -137,11 +137,20 @@ public sealed class SessionService
             }
 
             // 1. 本地校验：配置、分辨率参数和窗口，失败时不连接服务。模拟游戏环境不使用真实窗口，不做窗口校验。
-            var config = GameConfigResolver.Resolve(settings, request.Game, request.Instruction);
+            ResolvedGameConfig config;
+            try
+            {
+                config = GameConfigResolver.Resolve(settings, request.Game, request.Instruction);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new SessionFailureException(SessionFailureKind.Prompt, exception.Message, exception);
+            }
+
             var frameSize = FrameSize.Parse(settings.Capture.FrameSize);
             if (!debug.SimulateGame && _environmentFactory.ValidateWindow(request.WindowHandle) is { } windowError)
             {
-                throw new InvalidOperationException(windowError);
+                throw new SessionFailureException(SessionFailureKind.WindowInvalid, windowError);
             }
 
             _logger.LogInformation("Instruction: {Instruction}", config.Instruction);
@@ -173,9 +182,17 @@ public sealed class SessionService
             _logger.LogInformation("Model server configuration ({Mode} mode): {Config}",
                 server.Mode.ToProtocolName(), server.Values.ToJsonString());
 
-            var template = SystemPromptBuilder.Compose(_prompts.GetGamePrompt(request.Game),
-                _prompts.GetModeEnding(server.Mode, request.Game));
-            var systemPrompt = SystemPromptBuilder.Fill(template, config.Instruction, server.ReasoningHistoryRounds);
+            string systemPrompt;
+            try
+            {
+                var template = SystemPromptBuilder.Compose(_prompts.GetGamePrompt(request.Game),
+                    _prompts.GetModeEnding(server.Mode, request.Game));
+                systemPrompt = SystemPromptBuilder.Fill(template, config.Instruction, server.ReasoningHistoryRounds);
+            }
+            catch (ArgumentException exception)
+            {
+                throw new SessionFailureException(SessionFailureKind.Prompt, exception.Message, exception);
+            }
             model.ResetAsync(stop.Token).GetAwaiter().GetResult();
             _monitor.OnSessionStarted(new SessionInfo(request.Game, config.Instruction, server.Mode, model.ApiUrl,
                 AsInt(server.MaxLen), AsInt(server.ActionWindowFrames), server.ReasoningHistoryRounds,
