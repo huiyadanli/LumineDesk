@@ -1,0 +1,29 @@
+<ui:FluentWindow x:Class="LumineDesk.App.Views.DiagnosticsWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:l="clr-namespace:LumineDesk.App.Localization"
+                 Title="{l:Tr diagnostics.title}" Width="860" Height="560" MinWidth="720" MinHeight="420"
+                 Background="Transparent" FontFamily="Segoe UI Variable Text, Microsoft YaHei UI"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True">
+    <!-- 诊断：运行记录、性能、日志三个页签，专业数据只在这里完整出现。 -->
+    <Grid Background="#66202020">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Height="36" Title="{l:Tr diagnostics.title}" ButtonsForeground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <TabControl x:Name="Tabs" Grid.Row="1" Margin="12,4,12,0" Background="Transparent">
+            <TabItem x:Name="RecordsTab" Header="{l:Tr nav.records}">
+                <Frame x:Name="RecordsFrame" Margin="4,8,4,0" Focusable="False" NavigationUIVisibility="Hidden" />
+            </TabItem>
+            <TabItem x:Name="PerformanceTab" Header="{l:Tr nav.performance}">
+                <Frame x:Name="PerformanceFrame" Margin="4,8,4,0" Focusable="False" NavigationUIVisibility="Hidden" />
+            </TabItem>
+            <TabItem x:Name="LogTab" Header="{l:Tr nav.log}">
+                <Frame x:Name="LogFrame" Margin="4,8,4,0" Focusable="False" NavigationUIVisibility="Hidden" />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</ui:FluentWindow>

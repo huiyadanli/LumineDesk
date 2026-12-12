@@ -1,0 +1,21 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/LumineDesk.Core/LumineDesk.Core.csproj" />
+    <Project Path="src/LumineDesk.Infrastructure/LumineDesk.Infrastructure.csproj" />
+    <Project Path="src/LumineDesk.Platform.Windows/LumineDesk.Platform.Windows.csproj" />
+    <Project Path="src/LumineDesk.App/LumineDesk.App.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/LumineDesk.Bench/LumineDesk.Bench.csproj" />
+    <Project Path="tools/LumineDesk.Smoke/LumineDesk.Smoke.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LumineDesk.Core.Tests/LumineDesk.Core.Tests.csproj" />
+    <Project Path="tests/LumineDesk.Infrastructure.Tests/LumineDesk.Infrastructure.Tests.csproj" />
+    <Project Path="tests/LumineDesk.Platform.Windows.Tests/LumineDesk.Platform.Windows.Tests.csproj" />
+    <Project Path="tests/LumineDesk.App.Tests/LumineDesk.App.Tests.csproj" />
+  </Folder>
+</Solution>

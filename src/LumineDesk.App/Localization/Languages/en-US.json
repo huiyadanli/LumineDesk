@@ -1,0 +1,463 @@
+{
+  "code": "en-US",
+  "name": "English",
+  "strings": {
+    "advanced": {
+      "allDefault": "All values are defaults",
+      "captureMode": "Capture method",
+      "continuity": "Action continuity",
+      "dataDirectory": "Run records folder",
+      "dataMaxRuns": "Run records to keep (0 = unlimited)",
+      "frameSize": "Frame size",
+      "group": {
+        "action": "Actions",
+        "capture": "Capture",
+        "developer": "Developer",
+        "model": "Model request",
+        "session": "Session",
+        "takeover": "User takeover"
+      },
+      "maxExtension": "Max extension (ms)",
+      "maxSteps": "Max steps (0 = unlimited)",
+      "maxTokens": "Max tokens",
+      "mockReasoning": "Mock server outputs thoughts",
+      "mockServer": "Mock model server",
+      "modelName": "Model name",
+      "modified": "Modified",
+      "modifiedCount": "{0} modified",
+      "resetAll": "Restore all defaults",
+      "simulateGame": "Simulated game",
+      "takeoverPause": "Resume delay after you stop (ms)",
+      "timeout": "Request timeout (s)",
+      "title": "Advanced parameters",
+      "visualFeedback": "Use visual feedback",
+      "warning": "These parameters affect how the AI performs. Values that differ from the original defaults may make it worse; leave them alone unless you know what they do."
+    },
+    "app": {
+      "alreadyRunning": "LumineDesk is already running."
+    },
+    "banner": {
+      "contextReset": "Resetting context",
+      "focusLost": "The game is not in the foreground; switch back within {0} s to continue",
+      "focusLostNoDeadline": "The game is not in the foreground; switch back to continue",
+      "invalid": "Unrecognized model output ({0}/{1}); the context resets after {1} in a row",
+      "refocusing": "Switching back to the game…",
+      "retry": "Server unavailable; retrying in {0} s (attempt {1})",
+      "takeover": "You are using the mouse; paused · resumes when you stop"
+    },
+    "captureMode": {
+      "BitBlt": "BitBlt",
+      "DwmSharedSurface": "DWM shared surface",
+      "Wgc": "WGC"
+    },
+    "common": {
+      "change": "Change",
+      "details": "Details",
+      "done": "Done",
+      "keySeparator": " + ",
+      "listSeparator": " / ",
+      "restoreDefault": "Restore default"
+    },
+    "connect": {
+      "address": "Server address",
+      "apiKey": "API key",
+      "apiKeyNeeded": "Need an API key?",
+      "apiKeySet": "Key saved · Change",
+      "button": "Connect",
+      "checking": "Connecting",
+      "checkingHint": "Connecting…",
+      "context": "context {0}",
+      "invalid": "Invalid address, e.g. http://127.0.0.1:8000",
+      "mock": "Mock server",
+      "retry": "Retry",
+      "title": "Model server"
+    },
+    "continuityMode": {
+      "Adaptive": "Adaptive (extend based on visual feedback)",
+      "Default": "Default (release movement keys after each batch)"
+    },
+    "debug": {
+      "disable": "Turn off",
+      "mockServer": "mock server",
+      "notice": "Debug mode: {0}",
+      "realInput": " · random actions will be sent to the game",
+      "simulateGame": "simulated game"
+    },
+    "diagnostics": {
+      "title": "Diagnostics"
+    },
+    "failure": {
+      "Capture": {
+        "advice": "Try another capture method in the advanced parameters",
+        "title": "Can't capture the game"
+      },
+      "FocusTimeout": {
+        "advice": "Keep the game in the foreground; press Ctrl+F12 to stop before using other programs",
+        "title": "The game was in the background too long"
+      },
+      "LogWriter": {
+        "advice": "Check disk space and the run records folder",
+        "title": "Run records can't be written fast enough"
+      },
+      "Prompt": {
+        "advice": "Restore the default in the prompts window, or add <instruction>",
+        "title": "The prompt is incomplete"
+      },
+      "ServerBusy": {
+        "advice": "Close the other client and try again",
+        "title": "The server is busy with another client"
+      },
+      "ServerError": {
+        "advice": "Check the server log and try again later",
+        "title": "The model server returned an error"
+      },
+      "ServerIncompatible": {
+        "advice": "The address is not a Lumine2 server, or the version does not match",
+        "title": "Incompatible server"
+      },
+      "ServerUnauthorized": {
+        "advice": "Check the API key",
+        "title": "The server refused access"
+      },
+      "ServerUnreachable": {
+        "advice": "Check the address and port, and make sure the server is running",
+        "title": "Can't reach the model server"
+      },
+      "Unknown": {
+        "advice": "Open Diagnostics → Log for details",
+        "title": "Something went wrong"
+      },
+      "WindowInvalid": {
+        "advice": "Set the game to a 1920×1080 window and make sure it isn't minimized",
+        "title": "The game window can't be used"
+      },
+      "WindowLost": {
+        "advice": "Don't close or resize the game window while running",
+        "title": "The game window closed or changed size"
+      }
+    },
+    "games": {
+      "cyberpunk_2077_cn": "Cyberpunk 2077 · 中文",
+      "cyberpunk_2077_en": "Cyberpunk 2077 · English",
+      "genshin_impact_cn": "Genshin Impact · 中文",
+      "genshin_impact_en": "Genshin Impact · English",
+      "spider_man_2_cn": "Marvel’s Spider-Man 2 · 中文",
+      "spider_man_2_en": "Marvel’s Spider-Man 2 · English"
+    },
+    "key": {
+      "LMB": "LMB",
+      "MMB": "MMB",
+      "RMB": "RMB"
+    },
+    "launch": {
+      "block": {
+        "checking": "Connecting to the model server…",
+        "game": "Choose a game profile first",
+        "server": "Connect to the model server first",
+        "window": "Choose a game window first",
+        "windowUnusable": "The selected window can't be used yet; see the hint in the list"
+      },
+      "hotkeys": "Press Ctrl+F12 to stop at any time",
+      "progress": {
+        "prepare": "Prepare capture and input",
+        "reset": "Reset context",
+        "server": "Check server",
+        "switch": "Switch to game"
+      },
+      "ready": "Ready",
+      "start": "Start and switch to game",
+      "starting": "Starting…"
+    },
+    "log": {
+      "appLog": "App logs",
+      "appLogHint": "Open the app log folder",
+      "autoScroll": "Auto scroll",
+      "clear": "Clear",
+      "clearHint": "Clears this view only; log files are kept",
+      "empty": "No log entries yet",
+      "runLog": "Run logs",
+      "runLogHint": "Open the folder with the JSONL log of each run",
+      "warningsOnly": "Warnings and errors only"
+    },
+    "menu": {
+      "about": "About",
+      "aboutText": "LumineDesk {0}\n\nWindows desktop client for the Lumine2 inference engine.",
+      "dataFolder": "Open data folder",
+      "diagnostics": "Diagnostics",
+      "more": "More",
+      "prompts": "Prompts",
+      "settings": "Settings"
+    },
+    "metric": {
+      "ActionOverrun": "Action overrun",
+      "ActionSlices": "Action execution",
+      "CaptureBeforePublish": "Capture before publish",
+      "CaptureCpuCopy": "CPU pixel copy (part)",
+      "CaptureGpuCopySubmit": "GPU copy submission (part)",
+      "CaptureMapWait": "Map wait (part)",
+      "EndToEnd": "End to end",
+      "FrameEncode": "JPEG encode",
+      "FrameResize": "Resize",
+      "GpuWall": "GPU",
+      "Inference": "Inference round trip",
+      "ModelLatency": "Model latency",
+      "Network": "Network",
+      "ObservationAge": "Frame age",
+      "ObservationSourceAge": "WGC source frame age",
+      "QueueWait": "Waiting to execute",
+      "RequestEncode": "Serialize",
+      "ResponseDecode": "Response decode",
+      "ServerTotal": "Server total",
+      "SliceDeviation": "Slice deviation"
+    },
+    "modelMode": {
+      "Instant": "Instant",
+      "Reasoning": "Thinking"
+    },
+    "nav": {
+      "log": "Log",
+      "performance": "Performance",
+      "records": "Records"
+    },
+    "overlay": {
+      "action": "Action",
+      "actionFrames": "action history {0}/{1} frames",
+      "continuity": "Continuity: {0}",
+      "counters": "Retries {0} · inference errors {1} · takeovers {2} · focus lost {3} · context resets {4}",
+      "debug": "Debug",
+      "errorFooter": "See the LumineDesk main window for details",
+      "finished": "Run finished",
+      "forceThinking": "forced in {0} steps",
+      "historyRounds": "thought history {0}/{1}",
+      "holding": "Holding {0}",
+      "hotkeys": "Ctrl+F11 toggle overlay · Ctrl+F12 stop",
+      "inference": "Inference {0} ms",
+      "latency": "Latency",
+      "meta": "{0} · #{1}",
+      "mouse": "Mouse",
+      "noThought": "Waiting for the first thought…",
+      "stage": {
+        "age": "Frame age {0}",
+        "encode": "Encode {0}",
+        "network": "Network {0}",
+        "queue": "Queue {0}",
+        "server": "Server {0}"
+      },
+      "starting": "LumineDesk is starting…",
+      "stats": "Last {0} steps median {1} · P95 {2} · over budget {3}",
+      "stepsSinceThought": "{0} steps since",
+      "thought": "Thought",
+      "waitingAction": "Waiting for the model…",
+      "wheel": "wheel {0}"
+    },
+    "overlayDock": {
+      "BottomLeft": "Bottom left",
+      "BottomRight": "Bottom right",
+      "OutsideRight": "Outside right",
+      "TopLeft": "Top left",
+      "TopRight": "Top right"
+    },
+    "overlayMode": {
+      "Compact": "Standard",
+      "Detailed": "Detailed",
+      "Hidden": "Hidden"
+    },
+    "performance": {
+      "continuity": {
+        "hint": "How often each adaptive handoff result occurred",
+        "title": "Action handoff"
+      },
+      "endToEnd": {
+        "hint": "From screenshot to action start",
+        "title": "End to end (median)"
+      },
+      "eventsHint": "Pause details are written to the .events.jsonl file next to the run log.",
+      "inference": {
+        "hint": "From request sent to reply received",
+        "title": "Inference (median)"
+      },
+      "metrics": {
+        "hint": "In milliseconds, over the last 200 steps.",
+        "last": "Last",
+        "max": "Max",
+        "stage": "Stage",
+        "title": "Pipeline timing"
+      },
+      "overBudget": {
+        "hint": "Share of inference over 200 ms",
+        "title": "Slow inference"
+      },
+      "pauseValue": "{0} times · {1:F1} s",
+      "pauses": {
+        "hint": "Count and duration of takeovers, focus loss and retry waits",
+        "title": "Pauses"
+      },
+      "rate": {
+        "hint": "Target 5 per second",
+        "title": "Observation rate",
+        "unit": " /s"
+      }
+    },
+    "prompts": {
+      "customized": "Customized",
+      "discard": "Discard",
+      "editor": {
+        "hint": "Tell the AI what game this is and how to play it. <instruction> is replaced with the task shown in the main window.",
+        "title": "Game prompt"
+      },
+      "gameLocked": "Save or discard your changes before switching games",
+      "message": {
+        "created": "Created {0} (language: {1})",
+        "deleted": "Deleted {0}",
+        "exists": "{0} already exists",
+        "nameRequired": "Enter a game name",
+        "previewFailed": "Cannot build the preview: {0}",
+        "restored": "Restored the built-in version",
+        "saved": "Saved",
+        "savedOverride": "Saved. Your version will be used when running.",
+        "usingDefault": "Using the built-in version",
+        "usingOverride": "Using your version"
+      },
+      "new": {
+        "create": "Create",
+        "hint": "Uses the current text as a template",
+        "placeholder": "Game name: letters, digits, underscores; ending in _en uses English endings",
+        "title": "Add a game"
+      },
+      "preview": {
+        "hint": "The full text sent to the model (read only). Switch the server mode and use a sample reasoning history length.",
+        "mode": "Server mode",
+        "rounds": "Rounds",
+        "roundsHint": "Sample history_rounds value (reported by the server when running)",
+        "title": "Final preview"
+      },
+      "restore": "Restore default",
+      "restoreHint": "Removes your changes and restores the built-in version; games you created are deleted",
+      "save": "Save",
+      "title": "Prompts",
+      "unsaved": "Unsaved"
+    },
+    "records": {
+      "column": {
+        "action": "Action",
+        "age": "Age",
+        "endToEnd": "E2E",
+        "inference": "Infer.",
+        "reasoning": "Reasoned",
+        "server": "Server",
+        "status": "Status",
+        "step": "Step",
+        "thought": "Reasoning",
+        "time": "Time"
+      },
+      "detail": {
+        "action": "Action: {0}",
+        "continuity": "Handoff: {0}",
+        "error": "Error: {0}",
+        "hint": "Click a row to see its full reasoning, action and error.",
+        "thought": "Reasoning: {0}",
+        "title": "Details"
+      },
+      "empty": "No records yet. Once a run starts, every step appears here.",
+      "filter": {
+        "all": "All",
+        "dropped": "Dropped / interrupted",
+        "error": "Errors",
+        "executed": "Executed",
+        "reasoning": "With reasoning"
+      },
+      "search": "Search reasoning, actions or errors",
+      "status": {
+        "cancelled": "Cancelled",
+        "discarded": "Discarded",
+        "empty_action": "Invalid action",
+        "executed": "Executed",
+        "failed": "Failed",
+        "inference_error": "Infer. error",
+        "interrupted": "Interrupted"
+      }
+    },
+    "run": {
+      "details": "Details ›",
+      "latency": "Latency",
+      "meta": "{0} · step {1}",
+      "overlay": "Overlay",
+      "stop": "Stop",
+      "switchToGame": "Back to game",
+      "thoughtTitle": "Latest thought · {0}",
+      "thoughtWaiting": "Waiting for the first thought…"
+    },
+    "settings": {
+      "advanced": "Advanced parameters…",
+      "apiKeyHint": "Same key as step 1 in the main window; stored encrypted on this PC",
+      "data": "Data",
+      "general": "General",
+      "language": {
+        "system": "Use system language"
+      },
+      "languageTitle": "Language",
+      "openAppLogs": "App logs folder",
+      "openRunLogs": "Run records folder",
+      "operation": "Control",
+      "overlay": "Overlay",
+      "overlayDock": "Position",
+      "overlayMode": "Default view",
+      "overlayOpacity": "Background opacity",
+      "pauseOnMouse": "Pause the AI when I move the mouse",
+      "pauseOnMouseHint": "Resumes shortly after you stop; when off, your input and the AI's both apply",
+      "server": "Server",
+      "title": "Settings"
+    },
+    "state": {
+      "ContextReset": "Resetting context",
+      "Failed": "Error",
+      "FocusLost": "Game in background",
+      "Refocusing": "Switching back",
+      "RetryBackoff": "Waiting to retry",
+      "Running": "Running",
+      "Starting": "Starting",
+      "Stopped": "Stopped",
+      "UserTakeover": "Paused"
+    },
+    "summary": {
+      "again": "Start again",
+      "duration": "Duration",
+      "failedTitle": "Stopped because of an error",
+      "latency": "Median latency",
+      "steps": "Steps",
+      "thoughts": "Thoughts",
+      "title": "Run finished"
+    },
+    "time": {
+      "minutesAgo": "{0} min ago",
+      "secondsAgo": "{0} s ago"
+    },
+    "window": {
+      "check": {
+        "minimized": "Minimized",
+        "simulated": "No window needed",
+        "unavailable": "Unavailable"
+      },
+      "closed": "The window has been closed",
+      "editPrompts": "Edit prompts…",
+      "editTask": "Edit task",
+      "empty": "No visible windows. Start the game, then refresh.",
+      "game": "Game",
+      "hint": {
+        "dpiUnaware": "The program is not DPI aware; the image may be scaled by Windows",
+        "minimized": "The window is minimized; restore it first",
+        "size": "Set the game to a 1920×1080 window in its settings",
+        "sizeScaled": "Set the game to a 1920×1080 window (display scale {0}%)"
+      },
+      "others": "Other windows ({0}) ▸",
+      "othersExpanded": "Other windows ({0}) ▾",
+      "refresh": "Refresh window list",
+      "simulated": {
+        "title": "Simulated game (no window)"
+      },
+      "task": "Task",
+      "title": "Game window",
+      "unrecognized": "Unrecognized game; choose the closest profile"
+    }
+  }
+}

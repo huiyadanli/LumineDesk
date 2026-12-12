@@ -1,0 +1,33 @@
+本地裁剪版 OpenCV，.NET 10.0.12，调用线程绑定 CPU 0，100 次/项
+typical  1280x720  JPEG 276 KiB
+  缩放 + BGR   P50 0.570 ms  P95 1.806 ms
+  JPEG       P50 2.014 ms  P95 2.223 ms
+  签名         P50 1.812 ms  P95 2.314 ms
+typical  960x540   JPEG 136 KiB
+  缩放 + BGR   P50 0.193 ms  P95 0.414 ms
+  JPEG       P50 1.126 ms  P95 1.412 ms
+  签名         P50 1.763 ms  P95 2.084 ms
+typical  864x480   JPEG 131 KiB
+  缩放 + BGR   P50 0.274 ms  P95 0.833 ms
+  JPEG       P50 0.980 ms  P95 1.264 ms
+  签名         P50 1.793 ms  P95 2.886 ms
+typical  auto      JPEG 845 KiB
+  缩放 + BGR   P50 0.244 ms  P95 0.378 ms
+  JPEG       P50 5.391 ms  P95 5.830 ms
+  签名         P50 1.800 ms  P95 2.224 ms
+detailed 1280x720  JPEG 868 KiB
+  缩放 + BGR   P50 0.529 ms  P95 1.321 ms
+  JPEG       P50 3.610 ms  P95 3.888 ms
+  签名         P50 1.792 ms  P95 1.994 ms
+detailed 960x540   JPEG 451 KiB
+  缩放 + BGR   P50 0.208 ms  P95 0.565 ms
+  JPEG       P50 1.946 ms  P95 2.286 ms
+  签名         P50 1.762 ms  P95 2.123 ms
+detailed 864x480   JPEG 404 KiB
+  缩放 + BGR   P50 0.248 ms  P95 0.519 ms
+  JPEG       P50 1.728 ms  P95 2.103 ms
+  签名         P50 1.760 ms  P95 2.564 ms
+detailed auto      JPEG 1995 KiB
+  缩放 + BGR   P50 0.260 ms  P95 0.578 ms
+  JPEG       P50 7.948 ms  P95 9.621 ms
+  签名         P50 1.781 ms  P95 2.104 ms

@@ -1,0 +1,152 @@
+{
+ "normalize": [
+  {
+   "input": "http://localhost:8000",
+   "output": "http://localhost:8000/v1/chat/completions"
+  },
+  {
+   "input": "http://localhost:8000/",
+   "output": "http://localhost:8000/v1/chat/completions"
+  },
+  {
+   "input": "http://localhost:8000/v1",
+   "output": "http://localhost:8000/v1/chat/completions"
+  },
+  {
+   "input": "http://localhost:8000/v1/",
+   "output": "http://localhost:8000/v1/chat/completions"
+  },
+  {
+   "input": "http://localhost:8000/v1/chat/completions",
+   "output": "http://localhost:8000/v1/chat/completions"
+  },
+  {
+   "input": "http://localhost:8000/chat/completions",
+   "output": "http://localhost:8000/chat/completions"
+  },
+  {
+   "input": "https://example.com/api",
+   "output": "https://example.com/api/v1/chat/completions"
+  },
+  {
+   "input": "https://example.com/api/v1",
+   "output": "https://example.com/api/v1/chat/completions"
+  },
+  {
+   "input": "HTTP://Example.COM:8443/x/",
+   "output": "http://Example.COM:8443/x/v1/chat/completions"
+  },
+  {
+   "input": "http://[::1]:8000",
+   "output": "http://[::1]:8000/v1/chat/completions"
+  },
+  {
+   "input": "http://127.0.0.1",
+   "output": "http://127.0.0.1/v1/chat/completions"
+  },
+  {
+   "input": "  http://localhost:8000  ",
+   "output": "http://localhost:8000/v1/chat/completions"
+  },
+  {
+   "input": "ftp://localhost",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "localhost:8000",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "http://user:pw@localhost",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "http://localhost?x=1",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "http://localhost#frag",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "http://local host",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "http://localhost:0",
+   "error": "server port is outside the supported range"
+  },
+  {
+   "input": "http://localhost:65536",
+   "error": "Port out of range 0-65535"
+  },
+  {
+   "input": "http://localhost:abc",
+   "error": "Port could not be cast to integer value as 'abc'"
+  },
+  {
+   "input": "http://",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "http://localhost\\x",
+   "error": "expected an HTTP or HTTPS server URL without credentials, query or fragment"
+  },
+  {
+   "input": "http://localhost:",
+   "output": "http://localhost:/v1/chat/completions"
+  }
+ ],
+ "routes": [
+  {
+   "api": "http://localhost:8000/v1/chat/completions",
+   "health": "http://localhost:8000/health"
+  },
+  {
+   "api": "http://h/chat/completions",
+   "health": "http://h/health"
+  },
+  {
+   "api": "https://h:9/api/v1/chat/completions",
+   "health": "https://h:9/api/health"
+  }
+ ],
+ "loopback": [
+  {
+   "host": "localhost",
+   "loopback": true
+  },
+  {
+   "host": "localhost.",
+   "loopback": true
+  },
+  {
+   "host": "127.0.0.1",
+   "loopback": true
+  },
+  {
+   "host": "127.5.5.5",
+   "loopback": true
+  },
+  {
+   "host": "::1",
+   "loopback": true
+  },
+  {
+   "host": "::ffff:127.0.0.1",
+   "loopback": true
+  },
+  {
+   "host": "10.0.0.1",
+   "loopback": false
+  },
+  {
+   "host": "example.com",
+   "loopback": false
+  },
+  {
+   "host": "::",
+   "loopback": false
+  }
+ ]
+}

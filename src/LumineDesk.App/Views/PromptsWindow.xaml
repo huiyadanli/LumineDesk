@@ -1,0 +1,20 @@
+<ui:FluentWindow x:Class="LumineDesk.App.Views.PromptsWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:l="clr-namespace:LumineDesk.App.Localization"
+                 Title="{l:Tr prompts.title}" Width="860" Height="600" MinWidth="720" MinHeight="460"
+                 Background="Transparent" FontFamily="Segoe UI Variable Text, Microsoft YaHei UI"
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 WindowStartupLocation="CenterOwner" ShowInTaskbar="False" UseLayoutRounding="True">
+    <!-- 提示词：沿用 PromptsPage（编辑、恢复默认、新建游戏、预览最终 system prompt）。 -->
+    <Grid Background="#66202020">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar Height="36" Title="{l:Tr prompts.title}" ButtonsForeground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Frame x:Name="PageFrame" Grid.Row="1" Margin="16,8,16,0" Background="Transparent" Focusable="False"
+               NavigationUIVisibility="Hidden" />
+    </Grid>
+</ui:FluentWindow>

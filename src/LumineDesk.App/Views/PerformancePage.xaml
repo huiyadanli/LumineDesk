@@ -1,0 +1,113 @@
+<Page x:Class="LumineDesk.App.Views.PerformancePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      xmlns:l="clr-namespace:LumineDesk.App.Localization"
+      Title="Performance"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+      ScrollViewer.CanContentScroll="True">
+    <Page.Resources>
+        <!-- 统计列表（暂停、交接）的行模板 -->
+        <DataTemplate x:Key="StatRowTemplate">
+            <DockPanel Margin="0,4">
+                <TextBlock DockPanel.Dock="Right" FontWeight="SemiBold" Text="{Binding Value}" />
+                <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Margin="0,0,0,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 1. 关键指标 -->
+        <UniformGrid Grid.Row="0" Margin="-6,0,-6,12" Columns="4">
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.endToEnd.title}" />
+                    <TextBlock Style="{StaticResource ValueText}">
+                        <Run Text="{Binding EndToEndText, Mode=OneWay}" /><Run FontSize="14" Text=" ms" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.endToEnd.hint}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.inference.title}" />
+                    <TextBlock Style="{StaticResource ValueText}">
+                        <Run Text="{Binding InferenceText, Mode=OneWay}" /><Run FontSize="14" Text=" ms" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.inference.hint}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.rate.title}" />
+                    <TextBlock Style="{StaticResource ValueText}">
+                        <Run Text="{Binding RateText, Mode=OneWay}" /><Run FontSize="14" Text="{l:Tr performance.rate.unit}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.rate.hint}" />
+                </StackPanel>
+            </Border>
+            <Border Margin="6,0" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.overBudget.title}" />
+                    <TextBlock Style="{StaticResource ValueText}" Text="{Binding OverBudgetText}" />
+                    <TextBlock Style="{StaticResource Caption}" Text="{l:Tr performance.overBudget.hint}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- 2. 左：各阶段耗时；右：暂停与交接 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="280" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Padding="0" Style="{StaticResource CardBorder}">
+                <DockPanel>
+                    <StackPanel Margin="20,16,20,8" DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr performance.metrics.title}" />
+                        <TextBlock Margin="0,2,0,0" Style="{StaticResource Caption}" Text="{l:Tr performance.metrics.hint}" />
+                    </StackPanel>
+                    <DataGrid AutoGenerateColumns="False" Background="Transparent" BorderThickness="0" CanUserAddRows="False"
+                              CanUserSortColumns="False" GridLinesVisibility="None" HeadersVisibility="Column" IsReadOnly="True"
+                              ItemsSource="{Binding Metrics}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Width="*" MinWidth="130" Binding="{Binding Name}" Header="{l:Tr performance.metrics.stage}" />
+                            <DataGridTextColumn Width="64" MinWidth="64" Binding="{Binding Last}" Header="{l:Tr performance.metrics.last}" />
+                            <DataGridTextColumn Width="64" MinWidth="64" Binding="{Binding P50}" Header="P50" />
+                            <DataGridTextColumn Width="64" MinWidth="64" Binding="{Binding P95}" Header="P95" />
+                            <DataGridTextColumn Width="64" MinWidth="64" Binding="{Binding Max}" Header="{l:Tr performance.metrics.max}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr performance.pauses.title}" />
+                            <TextBlock Margin="0,2,0,8" Style="{StaticResource Caption}" Text="{l:Tr performance.pauses.hint}" />
+                            <ItemsControl ItemTemplate="{StaticResource StatRowTemplate}" ItemsSource="{Binding Pauses}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Margin="0,12,0,0" Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Text="{l:Tr performance.continuity.title}" />
+                            <TextBlock Margin="0,2,0,8" Style="{StaticResource Caption}" Text="{l:Tr performance.continuity.hint}" />
+                            <ItemsControl ItemTemplate="{StaticResource StatRowTemplate}" ItemsSource="{Binding Continuity}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Margin="4,12,4,0" Style="{StaticResource Caption}"
+                               Text="{l:Tr performance.eventsHint}" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Page>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Windows 平台实现：窗口、截图、输入、计时、图像处理。WGC 需要 Windows SDK 投影。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="Vortice.Direct3D11" />
+    <PackageReference Include="Vortice.D3DCompiler" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LumineDesk.Core\LumineDesk.Core.csproj" />
+  </ItemGroup>
+
+  <!-- 本地裁剪编译的 OpenCV：传递到引用方，发布单文件时嵌入原生 DLL；许可证随包提供。 -->
+  <PropertyGroup>
+    <OpenCvNativeDirectory>$(MSBuildThisFileDirectory)..\..\native\LumineDesk.OpenCv\runtimes\win-x64\native\</OpenCvNativeDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(OpenCvNativeDirectory)LumineDesk.OpenCv.dll" Link="LumineDesk.OpenCv.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(OpenCvNativeDirectory)*.txt;$(OpenCvNativeDirectory)build-info.json" Link="ThirdParty\OpenCV\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="RequireLocalOpenCv" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="!Exists('$(OpenCvNativeDirectory)LumineDesk.OpenCv.dll')" Text="缺少裁剪版 OpenCV 原生库，请先运行 build\build-opencv.ps1。" />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LumineDesk.Platform.Windows.Tests" />
+    <InternalsVisibleTo Include="LumineDesk.Smoke" />
+    <InternalsVisibleTo Include="LumineDesk.Bench" />
+  </ItemGroup>
+
+</Project>
