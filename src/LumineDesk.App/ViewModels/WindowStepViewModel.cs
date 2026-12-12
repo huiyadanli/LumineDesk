@@ -249,18 +249,7 @@ public sealed partial class WindowStepViewModel : ObservableObject, IRecipient<G
         }
 
         // 记住指令。
-        var text = Instruction.Trim();
-        if (text.Length > 0)
-        {
-            if (!settings.Games.TryGetValue(SelectedGame, out var profile))
-            {
-                profile = new GameProfileSettings();
-                settings.Games[SelectedGame] = profile;
-            }
-
-            profile.Instruction = text;
-            instruction = text;
-        }
+        instruction = SaveInstruction();
 
         IsEditingInstruction = false;
         _settings.RequestSave();
@@ -293,6 +282,33 @@ public sealed partial class WindowStepViewModel : ObservableObject, IRecipient<G
         }
 
         IsEditingInstruction = false;
+        SaveInstruction();
+    }
+
+    /// <summary>把非空任务保存到当前游戏配置，无须先启动会话。</summary>
+    /// <returns>去除首尾空白后的任务；没有游戏或任务为空时返回 null。</returns>
+    private string? SaveInstruction()
+    {
+        var text = Instruction.Trim();
+        if (SelectedGame is not { } game || text.Length == 0)
+        {
+            return null;
+        }
+
+        var settings = _settings.Current;
+        if (!settings.Games.TryGetValue(game, out var profile))
+        {
+            profile = new GameProfileSettings();
+            settings.Games[game] = profile;
+        }
+
+        if (profile.Instruction != text)
+        {
+            profile.Instruction = text;
+            _settings.RequestSave();
+        }
+
+        return text;
     }
 
     /// <summary>把任务恢复为游戏配置的默认任务。</summary>

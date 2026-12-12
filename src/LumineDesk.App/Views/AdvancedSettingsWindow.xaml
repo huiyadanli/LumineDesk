@@ -43,7 +43,7 @@
                     <StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:TextBox Text="{Binding ModelName, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:TextBox Text="{Binding ModelName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.modelName}" />
@@ -61,7 +61,7 @@
                         </StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="1" Maximum="32768" SmallChange="64" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding MaxTokens, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="1" Maximum="32768" SmallChange="64" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding MaxTokens, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.maxTokens}" />
@@ -79,7 +79,7 @@
                         </StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="1" Maximum="600" SmallChange="1" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding TimeoutSeconds, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="1" Maximum="600" SmallChange="1" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding TimeoutSeconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.timeout}" />
@@ -120,7 +120,7 @@
                         </StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:TextBox Text="{Binding FrameSize, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:TextBox Text="{Binding FrameSize, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.frameSize}" />
@@ -163,7 +163,7 @@
                         </StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="0" Maximum="250" SmallChange="10" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding MaxExtensionMs, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="0" Maximum="250" SmallChange="10" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding MaxExtensionMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.maxExtension}" />
@@ -204,7 +204,7 @@
                     <StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="0" Maximum="60000" SmallChange="50" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding TakeoverPauseMs, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="0" Maximum="60000" SmallChange="50" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding TakeoverPauseMs, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.takeoverPause}" />
@@ -227,7 +227,7 @@
                     <StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="0" SmallChange="100" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding MaxSteps, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:NumberBox Minimum="0" SmallChange="100" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Value="{Binding MaxSteps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.maxSteps}" />
@@ -245,7 +245,7 @@
                         </StackPanel>
                         <StackPanel Margin="0,6">
                             <DockPanel>
-                                <Border DockPanel.Dock="Right" Width="180"><ui:TextBox Text="{Binding ExecutionDataDirectory, UpdateSourceTrigger=LostFocus}" /></Border>
+                                <Border DockPanel.Dock="Right" Width="180"><ui:TextBox Text="{Binding ExecutionDataDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" /></Border>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr advanced.dataDirectory}" />

@@ -25,7 +25,7 @@ public sealed class SettingsService
     /// <summary>防抖计时器（界面线程）。</summary>
     private readonly DispatcherTimer _timer;
 
-    /// <summary>读取设置；文件损坏时备份为 .broken 并使用默认值。</summary>
+    /// <summary>读取设置；首次启动生成本地 JSON；文件损坏时备份为 .broken 并使用默认值。</summary>
     public SettingsService(SettingsStore store, ILogger<SettingsService> logger, Composition.AppPaths paths)
     {
         _store = store;
@@ -43,6 +43,12 @@ public sealed class SettingsService
 
         _timer = new DispatcherTimer { Interval = SaveDelay };
         _timer.Tick += (_, _) => Flush();
+
+        // 首次启动就落盘，便于查看和编辑；已有配置只读取，避免启动时覆盖用户文件。
+        if (!File.Exists(paths.SettingsFile))
+        {
+            Flush();
+        }
     }
 
     /// <summary>当前设置，只在界面线程上读写。</summary>

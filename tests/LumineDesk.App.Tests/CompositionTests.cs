@@ -3,6 +3,7 @@ using System.Runtime.ExceptionServices;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -74,6 +75,9 @@ public class CompositionTests
 
         // 0. 界面翻译：与 App.OnStartup 相同，在创建窗口前放进应用资源；固定为中文，与系统语言无关。
         var translator = provider.GetRequiredService<Translator>();
+        Assert.True(File.Exists(paths.SettingsFile));
+        Assert.Equal(new AppSettings().ModelServer.ApiUrl,
+            provider.GetRequiredService<Infrastructure.Storage.SettingsStore>().Load().ModelServer.ApiUrl);
         translator.SetLanguage("zh-CN");
         translator.Install(app.Resources);
 
@@ -92,6 +96,7 @@ public class CompositionTests
         ExerciseMainWindowLayout(provider, window, launcher);
         ExercisePrompts(provider, paths, launcher.Window);
         ExerciseSettings(provider, paths, launcher);
+        ExerciseSettingsPersistence(provider, paths, launcher);
         ExerciseSimulatedSession(provider, launcher);
         var overlay = ExerciseOverlay(provider);
         ExerciseDiagnostics(provider);
@@ -432,6 +437,46 @@ public class CompositionTests
         settingsView.Connection.ApiKey = string.Empty;
         Await(launcher.Connect.ConnectCommand.ExecuteAsync(null));
         Assert.True(launcher.Connect.IsConnected);
+    }
+
+    /// <summary>直接修改实际控件，无须先移开焦点或启动会话，也能自动写入本地 JSON 并在重新加载后还原。</summary>
+    private static void ExerciseSettingsPersistence(ServiceProvider provider, AppPaths paths, LauncherViewModel launcher)
+    {
+        var settings = provider.GetRequiredService<SettingsService>();
+        var advancedView = provider.GetRequiredService<AdvancedSettingsWindow>();
+        var settingsView = provider.GetRequiredService<SettingsWindow>();
+        var advanced = provider.GetRequiredService<AdvancedSettingsViewModel>();
+        var store = provider.GetRequiredService<Infrastructure.Storage.SettingsStore>();
+        var tokens = Descendants(advancedView).OfType<Wpf.Ui.Controls.NumberBox>().Single(control =>
+            BindingOperations.GetBindingExpression(control, Wpf.Ui.Controls.NumberBox.ValueProperty)?.ParentBinding.Path.Path
+            == nameof(AdvancedSettingsViewModel.MaxTokens));
+        var password = Descendants(settingsView).OfType<Wpf.Ui.Controls.PasswordBox>().Single();
+        var originalTokens = advanced.MaxTokens;
+        var originalInstruction = launcher.Window.Instruction;
+
+        // 保留绑定并模拟控件自身更新值；此前只调用 ViewModel 的测试覆盖不到尚未失焦的输入。
+        tokens.SetCurrentValue(Wpf.Ui.Controls.NumberBox.ValueProperty, 1024.0);
+        password.SetCurrentValue(Wpf.Ui.Controls.PasswordBox.PasswordProperty, "persisted-test-key");
+        launcher.Window.EditInstructionCommand.Execute(null);
+        launcher.Window.Instruction = "保存任务后退出，不启动会话";
+        launcher.Window.FinishInstructionCommand.Execute(null);
+        Assert.Equal(1024, settings.Current.ModelServer.MaxTokens);
+        Assert.Equal("persisted-test-key", settings.Current.ModelServer.ApiKey);
+
+        // 不调用 Flush，等待真实防抖保存，再创建服务模拟重启。
+        WaitFor(() => store.Load().ModelServer.MaxTokens == 1024, TimeSpan.FromSeconds(5));
+        var reloaded = new SettingsService(store, provider.GetRequiredService<ILogger<SettingsService>>(), paths);
+        Assert.Equal("persisted-test-key", reloaded.Current.ModelServer.ApiKey);
+        Assert.Equal("保存任务后退出，不启动会话", reloaded.Current.Games[launcher.Window.SelectedGame!].Instruction);
+        Assert.DoesNotContain("persisted-test-key", File.ReadAllText(paths.SettingsFile));
+        Assert.False(File.ReadAllBytes(paths.SettingsFile).AsSpan().StartsWith(new byte[] { 0xEF, 0xBB, 0xBF }));
+
+        // 还原后续会话测试需要的配置。
+        advanced.MaxTokens = originalTokens;
+        launcher.Connect.ApiKey = string.Empty;
+        launcher.Window.Instruction = originalInstruction;
+        launcher.Window.FinishInstructionCommand.Execute(null);
+        Await(launcher.Connect.ConnectCommand.ExecuteAsync(null));
     }
 
     /// <summary>模拟服务 + 模拟游戏跑 3 步：启动进度 → 运行面板 → 结束总结。</summary>

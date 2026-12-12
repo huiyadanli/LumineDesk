@@ -305,7 +305,7 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 - **便携部署**：所有数据放在程序目录下。`User/settings.json` 保存设置（API Key 用 DPAPI 加密），`User/prompts/games/` 保存提示词覆盖，`User/mouse_settings_backup.json` 是指针设置的备份，`log/` 是程序日志，`execution_data/` 是 JSONL 执行日志（相对路径以程序目录为根）。
 - **打包**：win-x64 单文件 `LumineDesk.exe`，旁边是内置 `prompts\`。分两种包：自带 .NET 10 运行时（单文件压缩），以及依赖目标机器已装的 .NET 10 桌面运行时。裁剪编译的 `LumineDesk.OpenCv.dll` 打进单文件，首次运行解压到 `%TEMP%\.net\`。截图用的 WGC 需要目标框架带 Windows SDK 版本号，这会引用整个 WinRT 投影 `Microsoft.Windows.SDK.NET.dll`（约 25 MB），发布时只裁剪这一个程序集（剩约 0.1 MB），其他程序集原样复制；开启裁剪时 SDK 写入 runtimeconfig 的运行时开关全部去掉，运行时行为与不裁剪时相同。ILLink 只支持自带运行时的发布，所以 `publish.ps1` 先发布 self-contained 并导出裁剪后的投影，framework-dependent 包用它替换（裁剪结果只取决于引用投影的自有代码，与包的类型无关）。包体积随原生库与运行时版本变化，以打包脚本的实际输出为准。不用 `IncludeAllContentForSelfExtract`，否则 `AppContext.BaseDirectory` 会指向解压目录，便携数据就不在 exe 旁边了。WPF 不支持裁剪，不开 trimming。
 - **单实例**：两个实例会争用 ClipCursor 和指针设置备份，第二个实例启动时提示后退出。
-- **设置**：界面线程直接修改当前设置，500 ms 防抖后原子写盘。开始运行时深拷贝一份快照交给会话，运行中修改设置不影响正在运行的会话。设置文件损坏时另存为 `.broken`，然后使用默认值。
+- **设置**：首次启动即在程序目录下生成 `User/settings.json`。界面输入即时同步到当前设置，500 ms 防抖后原子写盘，不依赖输入框失焦；任务指令结束编辑时保存，不要求先启动会话。开始运行时深拷贝一份快照交给会话，运行中修改设置不影响正在运行的会话。设置文件损坏时另存为 `.broken`，然后使用默认值。
 - **兜底还原**：启动时按备份还原上次异常退出遗留的指针设置。进程退出或出现未处理异常时，解除 ClipCursor 并还原指针设置。关闭主窗口时先请求停止，最多等待 5 秒让会话收尾。
 - **Ctrl+F12**：在程序整个生命周期内轮询（与原版相同），只在有会话运行时停止它。
 - **界面语言**：支持简体中文和英文，在设置窗口中切换，立即生效（不用重启）；默认跟随系统（中文系统用中文，其他用英文），保存在 `AppSettings.Language`（null 表示跟随系统）。

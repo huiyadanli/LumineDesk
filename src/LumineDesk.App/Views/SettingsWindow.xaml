@@ -94,7 +94,7 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource RowTitle}" Text="{l:Tr connect.apiKey}" />
                         <ui:PasswordBox Margin="0,6,0,0" AutomationProperties.Name="{l:Tr connect.apiKey}"
-                                        Password="{Binding Connection.ApiKey, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        Password="{Binding Connection.ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Margin="0,4,0,0" Style="{StaticResource Caption}" Text="{l:Tr settings.apiKeyHint}" />
                     </StackPanel>
                 </Border>
