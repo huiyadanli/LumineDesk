@@ -144,7 +144,7 @@ LumineDesk.slnx
 ├─ prompts/                            从原版拷贝的 games/*.txt、modes/*.txt，作为内置默认值
 ├─ build/publish.ps1                    发布单文件包（自带运行时 / 依赖运行时），CI 和本地共用
 ├─ .github/workflows/package.yml       手动触发的打包工作流，可指定分支
-└─ Docs/design/
+└─ docs/design/
 ```
 
 Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行。
@@ -330,7 +330,7 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 
 ## 6. 界面与交互
 
-> v4 重新设计，取代此前所有界面设计。可视化原型见 `Docs/design/ui-mockup.html`。
+> v4 重新设计，取代此前所有界面设计。可视化原型见 `docs/design/ui-mockup.html`。
 
 ### 6.1 原则
 

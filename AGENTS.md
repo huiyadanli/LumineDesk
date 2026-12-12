@@ -1,7 +1,7 @@
 # 项目约定
 
 - 使用简体中文沟通。C# 文件使用 UTF-8 无 BOM 编码。
-- 设计以 [Docs/design/overview.md](Docs/design/overview.md) 为准；改动分层、线程模型或与原版 Lumine2 client 的一致性时，先更新设计文档。
+- 设计以 [docs/design/overview.md](docs/design/overview.md) 为准；改动分层、线程模型或与原版 Lumine2 client 的一致性时，先更新设计文档。
 
 ## 分层
 
