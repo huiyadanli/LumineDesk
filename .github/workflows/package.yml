@@ -1,7 +1,8 @@
 # 手动打包：在 Actions 页面点 Run workflow，选择分支（或在 ref 里填分支、标签、提交），
 # 产出两个 win-x64 单文件包：
-#   LumineDesk-<版本>-win-x64-self-contained       自带 .NET 10 运行时
-#   LumineDesk-<版本>-win-x64-framework-dependent  需要目标机器安装 .NET 10 桌面运行时
+#   LumineDesk-v<版本>-win-x64-full.zip                自带 .NET 10 运行时
+#   LumineDesk-v<版本>-win-x64-requires-dotnet10.zip    需要目标机器安装 .NET 10 桌面运行时
+# 勾选 create_release_draft 并填写版本号，可将两个 ZIP 附加到 Release 草稿。
 # 打包逻辑在 build/publish.ps1，本地也可以直接运行。
 name: 打包
 
@@ -22,6 +23,10 @@ on:
         description: 打包前运行测试
         type: boolean
         default: true
+      create_release_draft:
+        description: 创建 GitHub Release 草稿并上传两个 ZIP（需要填写版本号）
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +35,13 @@ jobs:
   package:
     runs-on: windows-latest
     timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      sha: ${{ steps.meta.outputs.sha }}
+      full_name: ${{ steps.meta.outputs.full_name }}
+      framework_name: ${{ steps.meta.outputs.framework_name }}
+      full_artifact: ${{ steps.upload-full.outputs.artifact-id }}
+      framework_artifact: ${{ steps.upload-framework.outputs.artifact-id }}
     defaults:
       run:
         shell: pwsh
@@ -43,6 +55,34 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+
+      # 输入只经环境变量传入脚本，不直接拼进命令
+      - name: 确定版本号和包名
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          CREATE_RELEASE_DRAFT: ${{ inputs.create_release_draft }}
+        run: |
+          $sha = git rev-parse HEAD
+          $version = ([string]$env:INPUT_VERSION).Trim()
+          if (-not $version) {
+            if ($env:CREATE_RELEASE_DRAFT -eq 'true') {
+              throw '创建 Release 草稿时，请明确填写 version，例如 0.1.0。'
+            }
+            $version = "0.0.0-$(git rev-parse --short HEAD)"
+          }
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
+            throw "版本号格式不对：'$version'，应为 1.2.3 或 1.2.3-后缀"
+          }
+          $tag = "v$version"
+          @(
+            "version=$version"
+            "sha=$sha"
+            "tag=$tag"
+            "full_name=LumineDesk-$tag-win-x64-full"
+            "framework_name=LumineDesk-$tag-win-x64-requires-dotnet10"
+          ) >> $env:GITHUB_OUTPUT
+          Write-Host "版本 $version，提交 $sha"
 
       - name: 安装 .NET 10 SDK
         uses: actions/setup-dotnet@v4
@@ -65,41 +105,30 @@ jobs:
       - name: 裁剪编译 OpenCV
         run: ./build/build-opencv.ps1
 
-      # 输入只经环境变量传入脚本，不直接拼进命令
-      - name: 确定版本号
-        id: meta
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
-        run: |
-          $sha = git rev-parse --short HEAD
-          $version = if ([string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) { "0.0.0-$sha" } else { $env:INPUT_VERSION.Trim() }
-          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
-            throw "版本号格式不对：'$version'，应为 1.2.3 或 1.2.3-后缀"
-          }
-          "version=$version" >> $env:GITHUB_OUTPUT
-          "sha=$sha" >> $env:GITHUB_OUTPUT
-          Write-Host "版本 $version，提交 $(git rev-parse HEAD)"
-
       # 高精度计时测试依赖机器负载，共享 runner 上跳过
       - name: 运行测试
         if: ${{ inputs.run_tests }}
         run: dotnet test LumineDesk.slnx -c Release -nologo -tl:off --filter "Category!=Timing"
 
       - name: 发布单文件包
-        run: ./build/publish.ps1 -Version '${{ steps.meta.outputs.version }}' -Output artifacts
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: ./build/publish.ps1 -Version $env:VERSION -Output artifacts
 
       - name: 上传自带运行时的包
+        id: upload-full
         uses: actions/upload-artifact@v4
         with:
-          name: LumineDesk-${{ steps.meta.outputs.version }}-win-x64-self-contained
+          name: ${{ steps.meta.outputs.full_name }}
           path: artifacts/self-contained/
           if-no-files-found: error
           retention-days: 30
 
       - name: 上传依赖运行时的包
+        id: upload-framework
         uses: actions/upload-artifact@v4
         with:
-          name: LumineDesk-${{ steps.meta.outputs.version }}-win-x64-framework-dependent
+          name: ${{ steps.meta.outputs.framework_name }}
           path: artifacts/framework-dependent/
           if-no-files-found: error
           retention-days: 30
@@ -107,11 +136,17 @@ jobs:
       - name: 摘要
         env:
           VERSION: ${{ steps.meta.outputs.version }}
+          FULL_NAME: ${{ steps.meta.outputs.full_name }}
+          FRAMEWORK_NAME: ${{ steps.meta.outputs.framework_name }}
         run: |
           # artifacts 下还存有 OpenCV 缓存，摘要只统计已上传的两个发布包。
-          $rows = foreach ($flavor in 'self-contained', 'framework-dependent') {
+          $packages = [ordered]@{
+            'self-contained' = $env:FULL_NAME
+            'framework-dependent' = $env:FRAMEWORK_NAME
+          }
+          $rows = foreach ($flavor in $packages.Keys) {
             $exe = Get-Item -LiteralPath (Join-Path 'artifacts' "$flavor/LumineDesk.exe")
-            "| $flavor | $([math]::Round($exe.Length / 1MB, 1)) MB |"
+            "| $($packages[$flavor]).zip | $([math]::Round($exe.Length / 1MB, 1)) MB |"
           }
           @(
             "### LumineDesk $env:VERSION",
@@ -122,5 +157,66 @@ jobs:
             '|---|---|'
           ) + $rows + @(
             '',
-            'framework-dependent 包需要 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows x64）。'
+            'requires-dotnet10 包需要 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)（Windows x64）。'
           ) | Out-File $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+
+  release-draft:
+    name: Release 草稿
+    needs: package
+    if: ${{ inputs.create_release_draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: luminedesk-release-${{ needs.package.outputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - name: 创建草稿并上传构建物
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.package.outputs.tag }}
+          PACKAGE_SHA: ${{ needs.package.outputs.sha }}
+          FULL_NAME: ${{ needs.package.outputs.full_name }}
+          FRAMEWORK_NAME: ${{ needs.package.outputs.framework_name }}
+          FULL_ARTIFACT: ${{ needs.package.outputs.full_artifact }}
+          FRAMEWORK_ARTIFACT: ${{ needs.package.outputs.framework_artifact }}
+        run: |
+          # 已有 tag 必须与打包的提交一致。
+          tag_commit=$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" \
+            --jq ".[] | select(.name == \"$RELEASE_TAG\") | .commit.sha")
+          if [[ -n "$tag_commit" && "$tag_commit" != "$PACKAGE_SHA" ]]; then
+            echo "标签 $RELEASE_TAG 指向 $tag_commit，打包提交为 $PACKAGE_SHA。" >&2
+            exit 1
+          fi
+
+          # 直接复用 Actions 的 ZIP，保留原始文件名和目录结构。
+          assets=("$FULL_NAME.zip" "$FRAMEWORK_NAME.zip")
+          gh api "repos/$GH_REPO/actions/artifacts/$FULL_ARTIFACT/zip" > "${assets[0]}"
+          gh api "repos/$GH_REPO/actions/artifacts/$FRAMEWORK_ARTIFACT/zip" > "${assets[1]}"
+
+          release=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$RELEASE_TAG\")")
+          if [[ -z "$release" ]]; then
+            flags=(--draft --target "$PACKAGE_SHA" --title "LumineDesk $RELEASE_TAG" --generate-notes)
+            if [[ "$RELEASE_TAG" == *-* ]]; then
+              flags+=(--prerelease)
+            fi
+            url=$(gh release create "$RELEASE_TAG" "${assets[@]}" "${flags[@]}")
+          else
+            # 重试时只补齐同一提交的草稿中缺少的附件。
+            if ! jq -e --arg sha "$PACKAGE_SHA" '.draft and .target_commitish == $sha' <<< "$release" > /dev/null; then
+              echo "版本 $RELEASE_TAG 已发布，或已有草稿指向其他提交。" >&2
+              exit 1
+            fi
+            for asset in "${assets[@]}"; do
+              if ! jq -e --arg name "$asset" 'any(.assets[]; .name == $name and .state == "uploaded")' <<< "$release" > /dev/null; then
+                gh release upload "$RELEASE_TAG" "$asset"
+              fi
+            done
+            url=$(jq -r '.html_url' <<< "$release")
+          fi
+          printf '[Release 草稿](%s)\n' "$url" >> "$GITHUB_STEP_SUMMARY"

@@ -84,12 +84,13 @@ public partial class MainWindow
     private void OnOpenDataFolder(object sender, RoutedEventArgs e) =>
         _folders.Open(_paths.Resolve(_settings.Current.ExecutionDataDirectory));
 
-    /// <summary>关于：版本号。</summary>
+    /// <summary>关于：显示公开版本号，程序集元数据仍保留构建提交。</summary>
     private void OnAbout(object sender, RoutedEventArgs e)
     {
         var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                       ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "?";
-        System.Windows.MessageBox.Show(this, _translator.Format("menu.aboutText", version), "LumineDesk", MessageBoxButton.OK,
+        var publicVersion = version.Split('+', 2)[0];
+        System.Windows.MessageBox.Show(this, _translator.Format("menu.aboutText", publicVersion), "LumineDesk", MessageBoxButton.OK,
             MessageBoxImage.Information);
     }
 
