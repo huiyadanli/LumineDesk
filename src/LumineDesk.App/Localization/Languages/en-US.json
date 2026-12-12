@@ -190,6 +190,10 @@
     "metric": {
       "ActionOverrun": "Action overrun",
       "ActionSlices": "Action execution",
+      "CaptureBeforePublish": "Capture before publish",
+      "CaptureCpuCopy": "CPU pixel copy (part)",
+      "CaptureGpuCopySubmit": "GPU copy submission (part)",
+      "CaptureMapWait": "Map wait (part)",
       "EndToEnd": "End to end",
       "FrameEncode": "JPEG encode",
       "FrameResize": "Resize",
@@ -198,6 +202,7 @@
       "ModelLatency": "Model latency",
       "Network": "Network",
       "ObservationAge": "Frame age",
+      "ObservationSourceAge": "WGC source frame age",
       "QueueWait": "Waiting to execute",
       "RequestEncode": "Serialize",
       "ResponseDecode": "Response decode",

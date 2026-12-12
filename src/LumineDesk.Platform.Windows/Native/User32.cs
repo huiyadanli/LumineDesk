@@ -266,4 +266,14 @@ internal static partial class User32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool DwmGetDxSharedSurface(nint window, out nint surface, out long adapterLuid, out uint format,
         out uint presentFlags, out ulong updateId);
+
+    /// <summary>安装 WinEvent 钩子。</summary>
+    [LibraryImport("user32.dll")]
+    public static partial nint SetWinEventHook(uint eventMin, uint eventMax, nint module, nint callback, uint processId, uint threadId,
+        uint flags);
+
+    /// <summary>卸载 WinEvent 钩子。</summary>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool UnhookWinEvent(nint hook);
 }

@@ -7,7 +7,7 @@ using LumineDesk.Platform.Windows.Imaging;
 namespace LumineDesk.Platform.Windows.Tests.Imaging;
 
 /// <summary>
-/// C# 帧编码器与 <see cref="OpenCvFrameEncoder"/> 以及 Python cv2 的金标结果比较。
+/// 本地裁剪版 OpenCV 帧编码器与 <see cref="OpenCvFrameEncoder"/> 以及 Python cv2 的金标结果比较。
 /// </summary>
 public sealed class FrameEncoderTests : IDisposable
 {
@@ -23,7 +23,7 @@ public sealed class FrameEncoderTests : IDisposable
 
     /// <summary>游戏窗口尺寸 × 模型输入尺寸：恰好一半、非整数比例、窗口化（客户区不规则）、不缩放、源图比目标小。</summary>
     public static IEnumerable<object[]> Cases() =>
-        from window in new[] { (1920, 1080), (2560, 1440), (1366, 768), (1920, 1009), (1280, 720), (800, 600) }
+        from window in new[] { (1920, 1080), (2560, 1440), (1366, 768), (1920, 1009), (1280, 720), (800, 600), (641, 359), (17, 19), (1, 1) }
         from frameSize in new[] { "1280x720", "960x540", "864x480", "auto" }
         select new object[] { window.Item1, window.Item2, frameSize };
 
@@ -34,16 +34,14 @@ public sealed class FrameEncoderTests : IDisposable
     {
         using var frame = TestFrames.Pattern(_pool, width, height);
         var size = FrameSize.Parse(frameSize);
-        foreach (var simd in Enum.GetValues<SimdLevel>())
-        {
-            var encoder = new FrameEncoder(simd);
-            var expected = _opencv.Encode(frame, size);
-            var actual = encoder.Encode(frame, size);
-            Assert.Equal(expected.Width, actual.Width);
-            Assert.Equal(expected.Height, actual.Height);
-            Assert.Equal(expected.Jpeg, actual.Jpeg);
-            Assert.Equal(_opencv.ComputeSignature(frame), encoder.ComputeSignature(frame));
-        }
+        using var encoder = new FrameEncoder();
+        var expected = _opencv.Encode(frame, size);
+        var actual = encoder.Encode(frame, size);
+        Assert.Equal(expected.Width, actual.Width);
+        Assert.Equal(expected.Height, actual.Height);
+        Assert.Equal(expected.Jpeg, actual.Jpeg);
+        Assert.Equal(_opencv.PreprocessedPixels(frame, size), encoder.PreprocessedPixels(frame, size));
+        Assert.Equal(_opencv.ComputeSignature(frame), encoder.ComputeSignature(frame));
     }
 
     /// <summary>缩放后的像素和 JPEG 与 Python cv2 按原版流程（整帧 BGRA→BGR 后缩放、编码）的结果相同。</summary>
@@ -53,16 +51,9 @@ public sealed class FrameEncoderTests : IDisposable
     {
         var expected = Golden["cases"]!.AsArray().Single(item => item!["frame_size"]!.GetValue<string>() == frameSize)!;
         using var frame = TestFrames.Pattern(_pool);
-        var encoder = new FrameEncoder();
+        using var encoder = new FrameEncoder();
 
-        var bgra = encoder.PreprocessedPixels(frame, FrameSize.Parse(frameSize));
-        var bgr = new byte[bgra.Length / 4 * 3];
-        for (var i = 0; i < bgra.Length / 4; i++)
-        {
-            bgr[i * 3] = bgra[i * 4];
-            bgr[i * 3 + 1] = bgra[i * 4 + 1];
-            bgr[i * 3 + 2] = bgra[i * 4 + 2];
-        }
+        var bgr = encoder.PreprocessedPixels(frame, FrameSize.Parse(frameSize));
 
         Assert.Equal(expected["pixels_sha256"]!.GetValue<string>(), Convert.ToHexStringLower(SHA256.HashData(bgr)));
 
@@ -77,7 +68,7 @@ public sealed class FrameEncoderTests : IDisposable
     [Fact]
     public void Signature_MatchesGoldenAndSolid()
     {
-        var encoder = new FrameEncoder();
+        using var encoder = new FrameEncoder();
         using (var frame = TestFrames.Pattern(_pool))
         {
             var expected = Golden["signature"]!.AsArray().Select(value => value!.GetValue<int>()).ToArray();
@@ -86,6 +77,44 @@ public sealed class FrameEncoderTests : IDisposable
 
         using var solid = TestFrames.Solid(_pool, 640, 360, 77);
         Assert.All(encoder.ComputeSignature(solid), value => Assert.Equal(77, value));
+    }
+
+    /// <summary>动作线程计算签名时，推理线程仍能编码，两个复用工作区互不覆盖。</summary>
+    [Fact]
+    public async Task EncodeAndSignature_CanRunConcurrently()
+    {
+        using var frame = TestFrames.Pattern(_pool);
+        using var encoder = new FrameEncoder();
+        var size = FrameSize.Parse("960x540");
+        var expectedJpeg = _opencv.Encode(frame, size).Jpeg;
+        var expectedSignature = _opencv.ComputeSignature(frame);
+        await Task.WhenAll(
+            Task.Run(() =>
+            {
+                for (var i = 0; i < 12; i++)
+                {
+                    Assert.Equal(expectedJpeg, encoder.Encode(frame, size).Jpeg);
+                }
+            }),
+            Task.Run(() =>
+            {
+                for (var i = 0; i < 12; i++)
+                {
+                    Assert.Equal(expectedSignature, encoder.ComputeSignature(frame));
+                }
+            }));
+    }
+
+    /// <summary>释放原生工作区后禁止继续访问，重复释放安全。</summary>
+    [Fact]
+    public void Dispose_IsIdempotentAndRejectsFurtherWork()
+    {
+        using var frame = TestFrames.Pattern(_pool, 64, 48);
+        var encoder = new FrameEncoder();
+        encoder.Dispose();
+        encoder.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => encoder.Encode(frame, FrameSize.Auto));
+        Assert.Throws<ObjectDisposedException>(() => encoder.ComputeSignature(frame));
     }
 
     /// <inheritdoc />

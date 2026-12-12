@@ -122,7 +122,7 @@ internal static class Program
     {
         Directory.CreateDirectory(OutputDirectory);
         using var loggers = LoggerFactory.Create(builder => builder.AddSimpleConsole().SetMinimumLevel(Microsoft.Extensions.Logging.LogLevel.Information));
-        var encoder = new FrameEncoder();
+        using var encoder = new FrameEncoder();
         var failures = 0;
         foreach (var mode in Enum.GetValues<CaptureMode>())
         {
@@ -160,6 +160,20 @@ internal static class Program
                 Console.WriteLine($"   {lease.Width}x{lease.Height}, {frames / seconds:F1} fps, age {age:F1} ms, " +
                                   $"resize {encoded.ResizeMs:F2} ms, jpeg {encoded.EncodeMs:F2} ms ({encoded.Jpeg.Length / 1024} KiB), " +
                                   $"mean brightness {signature.Average():F0}");
+                if (lease.CaptureTiming is { } capture)
+                {
+                    Console.WriteLine($"   capture before publish {capture.BeforePublishMs:F2} ms, " +
+                                      $"GPU submit {capture.GpuCopySubmitMs?.ToString("F2") ?? "n/a"} ms, " +
+                                      $"Map wait {capture.MapWaitMs?.ToString("F2") ?? "n/a"} ms, " +
+                                      $"CPU copy {capture.CpuCopyMs:F2} ms");
+                    if (capture.SourceFrameAt is { } sourceAt)
+                    {
+                        // 使用取帧时刻，不能把上面的 JPEG 编码和文件写入时间算入源帧龄。
+                        var sourceAgeMs = (lease.CapturedAt - sourceAt) * 1000 + age;
+                        Console.WriteLine($"   WGC source frame age {sourceAgeMs:F2} ms");
+                    }
+                }
+
                 Console.WriteLine($"   saved {path}  (check that the mouse pointer is visible when it is over the game)");
             }
             catch (Exception exception)

@@ -8,8 +8,7 @@ namespace LumineDesk.Platform.Windows.Tests.Imaging;
 
 /// <summary>
 /// 对照实现：模型输入的预处理（原版 <c>process_frame</c>）与交接用的画面签名（原版 <c>continuity_observation</c>），
-/// 直接调用与 cv2 相同的 OpenCV。程序原先用它，现在换成了纯 C# 的 <c>FrameEncoder</c>；
-/// 这里保留它，在测试中逐字节对照，基准工具也链接这个文件比较耗时。
+/// 通过独立的 OpenCvSharp 运行时调用 OpenCV，与生产路径的本地裁剪版逐字节对照；只用于测试。
 /// <para>
 /// 原版先把整帧 BGRA 转为 BGR 再缩放；这里直接缩放 BGRA 原帧（双线性和区域插值按通道独立计算，结果相同），
 /// 只对缩放后的小图做一次颜色转换。中间图像复用，不为每帧分配。

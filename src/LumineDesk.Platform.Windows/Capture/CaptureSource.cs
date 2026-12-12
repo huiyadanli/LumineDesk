@@ -27,6 +27,9 @@ public abstract class CaptureSource : IFrameSource
     /// <summary>最新帧的采集时刻（Unix）。</summary>
     private double _capturedAtUnix;
 
+    /// <summary>最新帧的截图阶段计时，与像素及采集时刻一同在锁内发布。</summary>
+    private FrameCaptureTiming? _captureTiming;
+
     /// <summary>最新帧号，从 1 开始。</summary>
     private long _frameId;
 
@@ -70,14 +73,16 @@ public abstract class CaptureSource : IFrameSource
             }
 
             _latest.AddReference();
-            return new CapturedFrame(_latest, _frameId, _capturedAt, _capturedAtUnix);
+            return new CapturedFrame(_latest, _frameId, _capturedAt, _capturedAtUnix, _captureTiming);
         }
     }
 
     /// <summary>
     /// 发布一帧，转移缓冲的所有权；记录此刻为采集时刻（原版在保存帧时取时间）。
     /// </summary>
-    protected void Publish(FrameBuffer buffer)
+    /// <param name="buffer">要发布的像素缓冲。</param>
+    /// <param name="timing">真实截图的计时，未提供时不产生截图阶段指标。</param>
+    protected void Publish(FrameBuffer buffer, FrameCaptureTiming? timing = null)
     {
         FrameBuffer? previous;
         lock (_frameLock)
@@ -86,6 +91,9 @@ public abstract class CaptureSource : IFrameSource
             _latest = buffer;
             _capturedAt = Clock.Now;
             _capturedAtUnix = Clock.UnixNow;
+            _captureTiming = timing is { } measured
+                ? measured with { BeforePublishMs = Math.Max(0, (_capturedAt - measured.StartedAt) * 1000) }
+                : null;
             Interlocked.Increment(ref _frameId);
         }
 

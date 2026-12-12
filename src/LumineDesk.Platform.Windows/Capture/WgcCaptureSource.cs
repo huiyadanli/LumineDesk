@@ -17,8 +17,8 @@ namespace LumineDesk.Platform.Windows.Capture;
 /// </summary>
 public sealed class WgcCaptureSource : CaptureSource
 {
-    /// <summary>最小处理间隔：最高约 60 帧，避免高刷新率显示器上每帧都回读。</summary>
-    private static readonly long MinInterval = Stopwatch.Frequency / 62;
+    /// <summary>目标处理间隔：约 60 帧，避免高刷新率显示器上每帧都回读。</summary>
+    private static readonly long TargetInterval = Stopwatch.Frequency / 60;
 
     /// <summary>保护 D3D 上下文和截图会话。</summary>
     private readonly object _lock = new();
@@ -53,8 +53,8 @@ public sealed class WgcCaptureSource : CaptureSource
     /// <summary>帧池尺寸。</summary>
     private SizeInt32 _poolSize;
 
-    /// <summary>上次处理帧的时刻。</summary>
-    private long _lastProcessed;
+    /// <summary>按累计节拍选择处理帧，允许 1 ms 的回调抖动，不随实际处理时刻漂移。</summary>
+    private readonly CaptureRateLimiter _rateLimiter = new(TargetInterval, Stopwatch.Frequency / 1000);
 
     /// <summary>是否已停止。</summary>
     private bool _stopped;
@@ -118,6 +118,9 @@ public sealed class WgcCaptureSource : CaptureSource
     /// <summary>新帧到达：裁出客户区并发布。</summary>
     private void OnFrameArrived(Direct3D11CaptureFramePool sender, object args)
     {
+        // 在等待截图锁之前开始计时；源帧的 QPC 时刻按这对时间点换算到注入的会话时钟。
+        var callbackStarted = Stopwatch.GetTimestamp();
+        var captureStartedAt = Clock.Now;
         lock (_lock)
         {
             if (_stopped)
@@ -147,19 +150,23 @@ public sealed class WgcCaptureSource : CaptureSource
                 }
 
                 var now = Stopwatch.GetTimestamp();
-                if (now - _lastProcessed < MinInterval)
+                if (!_rateLimiter.IsDue(now))
                 {
                     return;
                 }
 
-                var buffer = WindowGeometry.InPhysicalPixels(() => ReadClient(frame));
+                var sourceFrameAt = captureStartedAt +
+                    (frame.SystemRelativeTime.TotalSeconds - callbackStarted / (double)Stopwatch.Frequency);
+                FrameReadbackTiming readback = default;
+                var buffer = WindowGeometry.InPhysicalPixels(() => ReadClient(frame, out readback));
                 if (buffer is null)
                 {
                     return;
                 }
 
-                _lastProcessed = now;
-                Publish(buffer);
+                Publish(buffer, new FrameCaptureTiming(captureStartedAt, sourceFrameAt,
+                    readback.GpuCopySubmitMs, readback.MapWaitMs, readback.CpuCopyMs));
+                _rateLimiter.MarkCaptured(now);
             }
             catch (Exception exception)
             {
@@ -170,8 +177,9 @@ public sealed class WgcCaptureSource : CaptureSource
     }
 
     /// <summary>从帧中裁出客户区。窗口最小化或客户区不在画面内时返回 null。</summary>
-    private FrameBuffer? ReadClient(Direct3D11CaptureFrame frame)
+    private FrameBuffer? ReadClient(Direct3D11CaptureFrame frame, out FrameReadbackTiming timing)
     {
+        timing = default;
         if (User32.IsIconic(Window) || !WindowGeometry.TryGetClientScreenRect(Window, out var client)
                                     || !WindowGeometry.TryGetFrameBounds(Window, out var bounds))
         {
@@ -180,7 +188,8 @@ public sealed class WgcCaptureSource : CaptureSource
 
         using var texture = D3D11Devices.GetTexture(frame.Surface);
         var source = _converter is null ? texture : _converter.Convert(texture);
-        var buffer = _reader.Read(source, client.Left - bounds.Left, client.Top - bounds.Top, client.Width, client.Height, Pool);
+        var buffer = _reader.Read(source, client.Left - bounds.Left, client.Top - bounds.Top, client.Width, client.Height,
+            Pool, out timing);
         if (buffer is null && !_geometryWarned)
         {
             _geometryWarned = true;

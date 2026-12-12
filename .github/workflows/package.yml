@@ -56,6 +56,15 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
 
+      - name: 缓存 OpenCV 源码与原生构建
+        uses: actions/cache@v4
+        with:
+          path: artifacts/opencv-cache
+          key: opencv-${{ runner.os }}-${{ hashFiles('build/build-opencv.ps1', 'native/LumineDesk.OpenCv/CMakeLists.txt', 'native/LumineDesk.OpenCv/*.cpp', 'native/LumineDesk.OpenCv/*.patch') }}
+
+      - name: 裁剪编译 OpenCV
+        run: ./build/build-opencv.ps1
+
       # 输入只经环境变量传入脚本，不直接拼进命令
       - name: 确定版本号
         id: meta

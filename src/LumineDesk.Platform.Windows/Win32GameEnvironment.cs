@@ -69,6 +69,7 @@ public sealed class Win32GameEnvironment : IGameEnvironment
             _takeover.Dispose();
             _frames.Dispose();
             _waiter.Dispose();
+            _encoder.Dispose();
         }
     }
 }

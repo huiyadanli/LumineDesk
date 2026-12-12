@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.Mathematics;
@@ -30,8 +31,11 @@ internal sealed class TextureReader : IDisposable
     /// <param name="width">宽度。</param>
     /// <param name="height">高度。</param>
     /// <param name="pool">缓冲池。</param>
-    public FrameBuffer? Read(ID3D11Texture2D source, int left, int top, int width, int height, FrameBufferPool pool)
+    /// <param name="timing">成功回读的 CPU 侧阶段计时；区域无效时为默认值。</param>
+    public FrameBuffer? Read(ID3D11Texture2D source, int left, int top, int width, int height, FrameBufferPool pool,
+        out FrameReadbackTiming timing)
     {
+        timing = default;
         var description = source.Description;
         if (left < 0 || top < 0 || width <= 0 || height <= 0
             || left + width > description.Width || top + height > description.Height)
@@ -41,25 +45,39 @@ internal sealed class TextureReader : IDisposable
 
         EnsureStaging(width, height);
         var context = _device.ImmediateContext;
-        context.CopySubresourceRegion(_staging!, 0, 0, 0, 0, source, 0,
-            new Box(left, top, 0, left + width, top + height, 1));
-        var mapped = context.Map(_staging!, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+        // 先租借缓冲，避免租借失败时留下已映射的 staging 纹理，也缩短映射占用时间。
         var buffer = pool.Rent(width, height);
         try
         {
-            CaptureSourceCopy.CopyRows(mapped.DataPointer, (int)mapped.RowPitch, buffer);
+            var started = Stopwatch.GetTimestamp();
+            context.CopySubresourceRegion(_staging!, 0, 0, 0, 0, source, 0,
+                new Box(left, top, 0, left + width, top + height, 1));
+            var submitted = Stopwatch.GetTimestamp();
+
+            // Map 可能同步等待 GPU；单独计时，不能把提交调用的耗时当作 GPU 执行耗时。
+            var mapped = context.Map(_staging!, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+            var mappedAt = Stopwatch.GetTimestamp();
+            try
+            {
+                CaptureSourceCopy.CopyRows(mapped.DataPointer, (int)mapped.RowPitch, buffer);
+                var copied = Stopwatch.GetTimestamp();
+                timing = new FrameReadbackTiming(
+                    Stopwatch.GetElapsedTime(started, submitted).TotalMilliseconds,
+                    Stopwatch.GetElapsedTime(submitted, mappedAt).TotalMilliseconds,
+                    Stopwatch.GetElapsedTime(mappedAt, copied).TotalMilliseconds);
+            }
+            finally
+            {
+                context.Unmap(_staging!, 0);
+            }
+
+            return buffer;
         }
         catch
         {
             buffer.Release();
             throw;
         }
-        finally
-        {
-            context.Unmap(_staging!, 0);
-        }
-
-        return buffer;
     }
 
     /// <inheritdoc />

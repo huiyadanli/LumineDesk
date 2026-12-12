@@ -10,7 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
-    <!-- 只作对照：C# 图像处理与 OpenCV（cv2）逐字节比较 -->
+    <!-- 只作独立对照：本地裁剪版与 OpenCvSharp / Python cv2 逐字节比较，不进入发布包。 -->
     <PackageReference Include="OpenCvSharp4" />
     <PackageReference Include="OpenCvSharp4.runtime.win.slim" />
     <PackageReference Include="xunit" />

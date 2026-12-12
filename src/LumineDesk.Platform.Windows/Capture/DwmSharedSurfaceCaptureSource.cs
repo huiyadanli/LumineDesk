@@ -37,6 +37,7 @@ public sealed class DwmSharedSurfaceCaptureSource : PollingCaptureSource
     /// <inheritdoc />
     protected override bool CaptureOnce()
     {
+        var captureStartedAt = Clock.Now;
         if (User32.IsIconic(Window) || !WindowGeometry.TryGetClientScreenRect(Window, out var client))
         {
             return false;
@@ -57,7 +58,7 @@ public sealed class DwmSharedSurfaceCaptureSource : PollingCaptureSource
                 return false;
             }
 
-            var buffer = _reader.Read(surface, left, top, client.Width, client.Height, Pool);
+            var buffer = _reader.Read(surface, left, top, client.Width, client.Height, Pool, out var readback);
             if (buffer is null)
             {
                 return false;
@@ -73,7 +74,8 @@ public sealed class DwmSharedSurfaceCaptureSource : PollingCaptureSource
                 throw;
             }
 
-            Publish(buffer);
+            Publish(buffer, new FrameCaptureTiming(captureStartedAt, null,
+                readback.GpuCopySubmitMs, readback.MapWaitMs, readback.CpuCopyMs));
             return true;
         }
         catch

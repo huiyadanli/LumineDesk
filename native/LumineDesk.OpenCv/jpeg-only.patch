@@ -1,0 +1,24 @@
+diff --git a/modules/imgcodecs/src/loadsave.cpp b/modules/imgcodecs/src/loadsave.cpp
+--- a/modules/imgcodecs/src/loadsave.cpp
++++ b/modules/imgcodecs/src/loadsave.cpp
+@@ -162,8 +162,10 @@ struct ImageCodecInitializer
+     ImageCodecInitializer()
+     {
+         /// BMP Support
++    #ifndef LUMINE_OPENCV_JPEG_ONLY
+         decoders.push_back( makePtr<BmpDecoder>() );
+         encoders.push_back( makePtr<BmpEncoder>() );
++    #endif
+ 
+     #ifdef HAVE_IMGCODEC_GIF
+         decoders.push_back( makePtr<GifDecoder>() );
+@@ -178,7 +180,9 @@ struct ImageCodecInitializer
+         encoders.push_back( makePtr<HdrEncoder>() );
+     #endif
+     #ifdef HAVE_JPEG
++    #ifndef LUMINE_OPENCV_JPEG_ONLY
+         decoders.push_back( makePtr<JpegDecoder>() );
++    #endif
+         encoders.push_back( makePtr<JpegEncoder>() );
+     #endif
+     #ifdef HAVE_WEBP

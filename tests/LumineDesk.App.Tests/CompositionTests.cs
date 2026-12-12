@@ -29,6 +29,14 @@ namespace LumineDesk.App.Tests;
 /// </summary>
 public class CompositionTests
 {
+    /// <summary>真实服务返回的一条思考（约 130 字），用于检查遮罩对长思考的截断。</summary>
+    private const string LatestThought =
+        "在晨曦酒庄内，我跟随左侧“沿着水流的方向前行”的任务提示也没什么进展，于是决定先退出任务指引，再去晨曦酒庄外看看能否找到宝箱。"
+        + "我准备先转动视角，再按快捷键Z打开“追踪目标”界面，取消当前任务的追踪，然后转动视角寻找晨曦酒庄外可能遗漏的宝箱。";
+
+    /// <summary>较早的一条思考（约 50 字）。</summary>
+    private const string OlderThought = "回到大世界后，蓝色的任务指引出现在屏幕右侧。为了查看任务地点，我准备转动视角，朝指引方向观察。";
+
     /// <summary>组合根、XAML 和 ViewModel。</summary>
     [Fact]
     public void CompositionRootViewsAndViewModels()
@@ -504,7 +512,7 @@ public class CompositionTests
                 ["observation_captured_at_unix"] = 100.0,
                 ["action_started_at_unix"] = 100.15 + index * 0.1,
                 ["reasoning_emitted"] = index < 2,
-                ["thought"] = index switch { 0 => "对话结束，继续跟随任务指引", 1 => "先去传送点", _ => string.Empty },
+                ["thought"] = index switch { 0 => OlderThought, 1 => LatestThought, _ => string.Empty },
                 ["error"] = index == 3 ? "timeout" : null,
             });
         }
@@ -516,8 +524,9 @@ public class CompositionTests
         Assert.Equal(OverlayViewModel.StandardWidth, overlay.PanelWidth);
         Assert.Equal("运行中", overlay.StateLabel);
         Assert.Equal("思考模式", overlay.ModeText);
-        Assert.Equal("先去传送点", overlay.LatestThought);
-        Assert.Equal("对话结束，继续跟随任务指引", Assert.Single(overlay.OlderThoughts).Text);
+        Assert.Equal(LatestThought, overlay.LatestThought);
+        Assert.Equal(OlderThought, Assert.Single(overlay.OlderThoughts).Text);
+        Assert.Equal(OverlayViewModel.StandardThoughtLines, overlay.LatestThoughtMaxLines);
         Assert.Equal(3, overlay.LatencyHistory.Count);
         Assert.Equal("350", overlay.LatencyText);
         Assert.Same(HudPalette.Warning, overlay.LatencyBrush);
@@ -565,7 +574,7 @@ public class CompositionTests
                 ["inference_status"] = "completed",
                 ["action_status"] = "executed",
                 ["reasoning_emitted"] = true,
-                ["thought"] = string.Concat(Enumerable.Repeat("沿着小路向北走到传送锚点，然后打开地图。", 6)),
+                ["thought"] = string.Concat(Enumerable.Repeat(LatestThought, 3)),
             });
         }
 
@@ -575,6 +584,15 @@ public class CompositionTests
         Assert.Equal(0.6, overlay.ContentOpacity);
         Assert.Equal(OverlayViewModel.StandardHeight, overlay.PanelHeight);
         Assert.Equal(live, PreviewOverlay(overlayWindow, "overlay-crowded.png"));
+
+        // 很长的思考按整行截断：不超过行数上限，也不超出剩余空间。
+        var clamp = Descendants((DependencyObject)overlayWindow.Content).OfType<LineClamp>().Single();
+        Assert.InRange(clamp.VisibleLines, 3, OverlayViewModel.StandardThoughtLines);
+        Assert.Equal(clamp.VisibleLines * 18, clamp.ActualHeight, 0.5);
+        overlay.LimitHeight(500);
+        PreviewOverlay(overlayWindow, "overlay-crowded-small.png");
+        Assert.InRange(clamp.VisibleLines, 0, OverlayViewModel.StandardThoughtLines - 1);
+        Assert.Equal(clamp.VisibleLines * 18, clamp.ActualHeight, 0.5);
 
         // 高度不超过客户区的 45%，客户区很小时不低于下限。
         overlay.LimitHeight(500);
@@ -681,6 +699,20 @@ public class CompositionTests
         SavePreview(content, size.Width, size.Height, fileName);
         var card = ((Panel)content).Children.OfType<Border>().Last();
         return new Size(card.ActualWidth, card.ActualHeight);
+    }
+
+    /// <summary>视觉树中的全部后代（深度优先）。</summary>
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            yield return child;
+            foreach (var descendant in Descendants(child))
+            {
+                yield return descendant;
+            }
+        }
     }
 
     /// <summary>让调度器继续处理计时器、绑定和异步续体，直到条件成立；超时明确失败。</summary>

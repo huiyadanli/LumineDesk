@@ -190,6 +190,10 @@
     "metric": {
       "ActionOverrun": "动作超时",
       "ActionSlices": "动作执行",
+      "CaptureBeforePublish": "截图发布前总计",
+      "CaptureCpuCopy": "截图 CPU 拷贝（子阶段）",
+      "CaptureGpuCopySubmit": "GPU 拷贝提交（子阶段）",
+      "CaptureMapWait": "Map 等待（子阶段）",
       "EndToEnd": "端到端",
       "FrameEncode": "JPEG 编码",
       "FrameResize": "缩放",
@@ -198,6 +202,7 @@
       "ModelLatency": "模型耗时",
       "Network": "网络与排队",
       "ObservationAge": "截图帧龄",
+      "ObservationSourceAge": "WGC 源帧龄（含回读）",
       "QueueWait": "等待执行",
       "RequestEncode": "请求序列化",
       "ResponseDecode": "响应解析",

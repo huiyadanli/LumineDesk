@@ -14,12 +14,14 @@ public sealed class CapturedFrame : IFrameLease, IPixelFrame
     private int _disposed;
 
     /// <summary>创建租借，调用方已为它增加引用。</summary>
-    internal CapturedFrame(FrameBuffer buffer, long frameId, double capturedAt, double capturedAtUnix)
+    internal CapturedFrame(FrameBuffer buffer, long frameId, double capturedAt, double capturedAtUnix,
+        FrameCaptureTiming? captureTiming = null)
     {
         _buffer = buffer;
         FrameId = frameId;
         CapturedAt = capturedAt;
         CapturedAtUnix = capturedAtUnix;
+        CaptureTiming = captureTiming;
     }
 
     /// <inheritdoc />
@@ -30,6 +32,9 @@ public sealed class CapturedFrame : IFrameLease, IPixelFrame
 
     /// <inheritdoc />
     public double CapturedAtUnix { get; }
+
+    /// <inheritdoc />
+    public FrameCaptureTiming? CaptureTiming { get; }
 
     /// <inheritdoc cref="IPixelFrame.Width" />
     public int Width => _buffer.Width;

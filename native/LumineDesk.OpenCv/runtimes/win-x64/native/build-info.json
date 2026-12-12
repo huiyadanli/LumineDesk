@@ -1,0 +1,18 @@
+{
+  "opencv": "4.14.0",
+  "modules": [
+    "core",
+    "imgproc",
+    "imgcodecs"
+  ],
+  "codecs": [
+    "JPEG"
+  ],
+  "jpeg_decoder": false,
+  "libjpeg_turbo": "3.1.2",
+  "source_sha256": "831375584ff7a680cbb4efbb242cf949d14a37a3c37cb029c503672fe035abb6",
+  "architecture": "win-x64",
+  "runtime": "static MSVC CRT",
+  "sha256": "d280e4a87b768717112456070ad30419b8177d3ac66fb20c757c43ffe3db717c",
+  "bytes": 2792960
+}

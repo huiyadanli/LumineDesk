@@ -15,6 +15,7 @@ namespace LumineDesk.App.Overlay;
 /// <summary>
 /// 遮罩的生命周期：游戏窗口（会话绑定的窗口，没有会话时为主窗口第 2 步选中的窗口）在前台、且有卡片要显示时显示并置顶，
 /// 否则隐藏；每 100 ms 拉取一次快照并跟随游戏窗口。空闲时没有卡片，遮罩不出现。
+/// 拖动或缩放游戏窗口时，由 <see cref="WindowMoveWatcher"/>（WinEventHook）的事件立即重新定位，不等下一次轮询。
 /// Ctrl+F11 在隐藏、标准、详细之间切换。全部在界面线程上执行，热路径不感知遮罩。
 /// </summary>
 public sealed class OverlayController : IDisposable
@@ -45,6 +46,9 @@ public sealed class OverlayController : IDisposable
 
     /// <summary>遮罩窗口，第一次需要显示时创建。</summary>
     private OverlayWindow? _window;
+
+    /// <summary>游戏窗口移动、缩放的监听，跟随目标窗口切换；遮罩关闭或没有目标时为 null。</summary>
+    private WindowMoveWatcher? _watcher;
 
     /// <summary>上次设置的位置和置顶状态，相同时不重复调用 SetWindowPos。</summary>
     private (int X, int Y, bool Topmost)? _placed;
@@ -94,6 +98,7 @@ public sealed class OverlayController : IDisposable
     {
         _timer?.Stop();
         _hotkey?.Dispose();
+        Watch(0);
         _window?.Close();
     }
 
@@ -102,6 +107,7 @@ public sealed class OverlayController : IDisposable
     {
         var settings = _settings.Current.Overlay;
         var game = _session.OverlayTarget;
+        Watch(settings.Mode == OverlayMode.Hidden ? 0 : game);
         var anchor = settings.Mode == OverlayMode.Hidden || game == 0 ? null : OverlayInterop.Query(game);
         if (anchor is not { Foreground: true } target)
         {
@@ -117,27 +123,86 @@ public sealed class OverlayController : IDisposable
             return;
         }
 
-        // 窗口大小固定：只按档位和游戏客户区高度确定，内容变化不改变大小，位置也就不会跳动。
         var window = EnsureWindow();
-        ViewModel.LimitHeight(target.Client.Height / VisualTreeHelper.GetDpi(window).DpiScaleY);
         if (!window.IsVisible)
         {
             window.Show();
             _placed = null;
         }
 
-        // 内容变化会改变窗口大小，按当前大小重新计算位置。
+        Follow(window, target);
+    }
+
+    /// <summary>
+    /// 游戏窗口移动或缩放（WinEventHook，在界面线程上投递）：只重新定位，不更新内容。
+    /// 窗口最小化或不在前台时立即隐藏；遮罩还没显示时什么也不做，交给下一次轮询。
+    /// </summary>
+    private void OnGameMoved(object? sender, EventArgs e)
+    {
+        if (_window is not { IsVisible: true } window || _watcher is null)
+        {
+            return;
+        }
+
+        if (OverlayInterop.Query(_watcher.Window) is not { Foreground: true } target)
+        {
+            Hide();
+            return;
+        }
+
+        Follow(window, target);
+    }
+
+    /// <summary>按游戏客户区确定遮罩大小和位置，位置变化时才调用 SetWindowPos。</summary>
+    private void Follow(OverlayWindow window, GameWindowAnchor target)
+    {
+        // 窗口大小固定：只按档位和游戏客户区高度确定，内容变化不改变大小，位置也就不会跳动。
+        // 缩放游戏窗口会改变高度上限，立即完成布局，使下面读到的外框已是新大小。
+        ViewModel.LimitHeight(target.Client.Height / VisualTreeHelper.GetDpi(window).DpiScaleY);
+        window.UpdateLayout();
         if (OverlayInterop.GetBounds(window.Handle) is not { } bounds)
         {
             return;
         }
 
-        var (x, y) = OverlayPlacement.Compute(settings.Dock, target.Client, bounds.Width, bounds.Height, OverlayInterop.VirtualScreen());
+        var (x, y) = OverlayPlacement.Compute(_settings.Current.Overlay.Dock, target.Client, bounds.Width, bounds.Height,
+            OverlayInterop.VirtualScreen());
         var placement = (x, y, true);
         if (_placed != placement)
         {
             OverlayInterop.Place(window.Handle, x, y, topmost: true);
             _placed = placement;
+        }
+    }
+
+    /// <summary>
+    /// 监听目标窗口的移动和缩放。目标变化时重新安装钩子（钩子按窗口所属进程订阅），为 0 时卸载。
+    /// 钩子必须在界面线程上安装和卸载，这里只在 <see cref="Tick"/> 和 <see cref="Dispose"/> 中调用。
+    /// </summary>
+    private void Watch(nint game)
+    {
+        if (_watcher?.Window == game)
+        {
+            return;
+        }
+
+        if (_watcher is not null)
+        {
+            _watcher.Moved -= OnGameMoved;
+            _watcher.Dispose();
+            _watcher = null;
+        }
+
+        if (game == 0)
+        {
+            return;
+        }
+
+        _watcher = new WindowMoveWatcher(game);
+        _watcher.Moved += OnGameMoved;
+        if (!_watcher.IsActive)
+        {
+            _logger.LogDebug("Could not hook move events of window {Window}; the overlay follows it by polling only", game);
         }
     }
 

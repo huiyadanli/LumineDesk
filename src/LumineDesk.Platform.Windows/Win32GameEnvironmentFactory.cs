@@ -68,6 +68,7 @@ public sealed class Win32GameEnvironmentFactory : IGameEnvironmentFactory
             var frames = CaptureSourceFactory.Create(request.CaptureMode, request.WindowHandle, _clock, _loggerFactory);
             disposables.Push(frames);
             var encoder = new FrameEncoder();
+            disposables.Push(encoder);
             var waiter = new HighResolutionWaiter(_loggerFactory.CreateLogger<HighResolutionWaiter>());
             disposables.Push(waiter);
             var takeover = new UserMouseGuard(request.TakeoverPauseSeconds, _loggerFactory.CreateLogger<UserMouseGuard>());
@@ -94,11 +95,13 @@ public sealed class Win32GameEnvironmentFactory : IGameEnvironmentFactory
             var camera = new SimulatedCamera();
             var frames = new SimulatedCaptureSource(camera, _clock, _loggerFactory.CreateLogger<SimulatedCaptureSource>());
             disposables.Push(frames);
+            var encoder = new FrameEncoder();
+            disposables.Push(encoder);
             var waiter = new HighResolutionWaiter(_loggerFactory.CreateLogger<HighResolutionWaiter>());
             disposables.Push(waiter);
             var takeover = new UserMouseGuard(request.TakeoverPauseSeconds, _loggerFactory.CreateLogger<UserMouseGuard>());
             return new SimulatedGameEnvironment(new SimulatedGameWindow(request.WindowHandle), new SimulatedInput(camera),
-                frames, new FrameEncoder(), waiter, takeover);
+                frames, encoder, waiter, takeover);
         }
         catch
         {

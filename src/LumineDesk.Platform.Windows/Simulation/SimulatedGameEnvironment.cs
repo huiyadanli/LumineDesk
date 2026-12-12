@@ -20,6 +20,9 @@ public sealed class SimulatedGameEnvironment : IGameEnvironment
     /// <summary>人手接管检测。</summary>
     private readonly UserMouseGuard _takeover;
 
+    /// <summary>拥有原生 OpenCV 工作区的编码器。</summary>
+    private readonly FrameEncoder _encoder;
+
     /// <summary>组装环境，取得各组件的所有权。</summary>
     internal SimulatedGameEnvironment(SimulatedGameWindow window, SimulatedInput input, SimulatedCaptureSource frames,
         FrameEncoder encoder, HighResolutionWaiter waiter, UserMouseGuard takeover)
@@ -27,7 +30,7 @@ public sealed class SimulatedGameEnvironment : IGameEnvironment
         Window = window;
         Input = input;
         _frames = frames;
-        Encoder = encoder;
+        _encoder = encoder;
         _waiter = waiter;
         _takeover = takeover;
     }
@@ -42,7 +45,7 @@ public sealed class SimulatedGameEnvironment : IGameEnvironment
     public IFrameSource Frames => _frames;
 
     /// <inheritdoc />
-    public IFrameEncoder Encoder { get; }
+    public IFrameEncoder Encoder => _encoder;
 
     /// <inheritdoc />
     public IPreciseWaiter Waiter => _waiter;
@@ -56,5 +59,6 @@ public sealed class SimulatedGameEnvironment : IGameEnvironment
         _takeover.Dispose();
         _frames.Dispose();
         _waiter.Dispose();
+        _encoder.Dispose();
     }
 }

@@ -17,6 +17,9 @@ public sealed class FakeFrame(long frameId, double capturedAt, double capturedAt
     public double CapturedAtUnix { get; } = capturedAtUnix;
 
     /// <inheritdoc />
+    public FrameCaptureTiming? CaptureTiming { get; init; }
+
+    /// <inheritdoc />
     public int Width { get; } = width;
 
     /// <inheritdoc />
@@ -48,6 +51,9 @@ public sealed class FakeFrames(IClock clock) : IFrameSource
 
     /// <summary>每帧的亮度，用于控制画面签名。</summary>
     public Func<long, int> Brightness { get; set; } = id => (int)(id % 256);
+
+    /// <summary>生成帧附带的截图阶段计时；默认为无计时。</summary>
+    public FrameCaptureTiming? CaptureTiming { get; set; }
 
     /// <summary>最后一帧的采集时刻。</summary>
     private double _lastCapturedAt;
@@ -85,7 +91,10 @@ public sealed class FakeFrames(IClock clock) : IFrameSource
                 _lastCapturedAt = clock.Now;
             }
 
-            var frame = new FakeFrame(id, _lastCapturedAt, clock.UnixNow, 1920, 1080, Brightness(id));
+            var frame = new FakeFrame(id, _lastCapturedAt, clock.UnixNow, 1920, 1080, Brightness(id))
+            {
+                CaptureTiming = CaptureTiming,
+            };
             Issued.Add(frame);
             return frame;
         }

@@ -1,4 +1,5 @@
 using LumineDesk.Core.Agent;
+using LumineDesk.Core.Ports;
 using LumineDesk.Platform.Windows.Capture;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -8,19 +9,54 @@ namespace LumineDesk.Platform.Windows.Tests.Capture;
 public class FrameBufferTests
 {
     /// <summary>手动发布帧的截图器。</summary>
-    private sealed class ManualCaptureSource() : CaptureSource(0, SystemClock.Instance, NullLogger.Instance)
+    private sealed class ManualCaptureSource(IClock? clock = null) : CaptureSource(0, clock ?? SystemClock.Instance, NullLogger.Instance)
     {
         /// <summary>发布一帧纯色画面，返回其缓冲。</summary>
-        public FrameBuffer Push(byte value)
+        public FrameBuffer Push(byte value, FrameCaptureTiming? timing = null)
         {
             var buffer = Pool.Rent(8, 4);
             buffer.Pixels.Fill(value);
-            Publish(buffer);
+            Publish(buffer, timing);
             return buffer;
         }
 
         /// <summary>模拟截图失败。</summary>
         public void Break(Exception error) => Fail(error);
+    }
+
+    /// <summary>控制截图发布时刻的测试时钟。</summary>
+    private sealed class CaptureClock : IClock
+    {
+        /// <inheritdoc />
+        public double Now { get; set; } = 100;
+
+        /// <inheritdoc />
+        public double UnixNow => 1_700_000_000 + Now;
+    }
+
+    /// <summary>阶段计时与对应像素一同租借，后续发布不会覆盖旧帧，也不会沿用上一帧的计时。</summary>
+    [Fact]
+    public void Source_LeaseKeepsItsOwnCaptureTiming()
+    {
+        var clock = new CaptureClock();
+        using var source = new ManualCaptureSource(clock);
+        source.Push(1, new FrameCaptureTiming(99.99, 99.97, 0.2, 2, 0.4));
+        using var first = source.TryAcquireLatest()!;
+        var timing = first.CaptureTiming!.Value;
+        Assert.Equal(10, timing.BeforePublishMs, 6);
+        Assert.Equal(99.97, timing.SourceFrameAt);
+        Assert.Equal(0.2, timing.GpuCopySubmitMs);
+        Assert.Equal(2.0, timing.MapWaitMs);
+        Assert.Equal(0.4, timing.CpuCopyMs);
+        Assert.Equal(100, first.CapturedAt);
+
+        clock.Now += 0.02;
+        source.Push(2);
+        using var second = source.TryAcquireLatest()!;
+        Assert.Null(second.CaptureTiming);
+        Assert.Equal(timing, first.CaptureTiming!.Value);
+        Assert.Equal(100, first.CapturedAt);
+        Assert.Equal(100.02, second.CapturedAt, 6);
     }
 
     /// <summary>引用归零后缓冲回到池中被复用；尺寸不同时不复用。</summary>

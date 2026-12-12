@@ -6,7 +6,8 @@
     两种包都是 win-x64 单文件 LumineDesk.exe，旁边是内置提示词目录 prompts\：
       self-contained       自带 .NET 10 运行时，目标机器不需要安装 .NET；单文件内容压缩。
       framework-dependent  不带运行时，目标机器需要安装 .NET 10 桌面运行时（Microsoft.WindowsDesktop.App 10）。
-    依赖包中的原生库（如有）打进单文件，首次运行时解压到 %TEMP%\.net\LumineDesk\。
+    本地裁剪编译的 OpenCV 原生库打进单文件，首次运行时解压到 %TEMP%\.net\LumineDesk\。
+    对应许可证与构建清单位于 ThirdParty\OpenCV\。
     Windows SDK 的 WinRT 投影（Microsoft.Windows.SDK.NET.dll，约 25 MB）发布时只保留用到的部分（约 0.1 MB），
     其他程序集不裁剪（见 LumineDesk.App.csproj）。ILLink 只支持自带运行时的发布，所以先发布 self-contained 并导出
     裁剪后的投影，framework-dependent 用它替换；只打 framework-dependent 包时也会先在临时目录发布一次 self-contained。
@@ -40,6 +41,10 @@ if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
 }
 
 $project = Join-Path $PSScriptRoot '..\src\LumineDesk.App\LumineDesk.App.csproj'
+$nativeDirectory = Join-Path $PSScriptRoot '..\native\LumineDesk.OpenCv\runtimes\win-x64\native'
+if (-not (Test-Path -LiteralPath (Join-Path $nativeDirectory 'LumineDesk.OpenCv.dll'))) {
+    throw '缺少本地裁剪版 OpenCV，请先运行 build\build-opencv.ps1。'
+}
 $flavors = if ($Flavor -eq 'all') { @('self-contained', 'framework-dependent') } else { @($Flavor) }
 
 # 两种包共用的参数：单文件、原生库打进单文件、PDB 嵌入 exe（日志里的异常带行号）、只保留中文资源
@@ -74,7 +79,13 @@ try {
     foreach ($name in $flavors) {
         $target = Join-Path $Output $name
         if (Test-Path $target) {
-            Remove-Item $target -Recurse -Force
+            # 删除已有发布目录前确认最终路径仍在调用方指定的输出根目录内。
+            $resolvedTarget = (Resolve-Path -LiteralPath $target).Path
+            $outputRoot = [IO.Path]::GetFullPath($Output).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+            if (-not $resolvedTarget.StartsWith($outputRoot, [StringComparison]::OrdinalIgnoreCase)) {
+                throw "发布目录超出输出根目录，拒绝删除：$resolvedTarget"
+            }
+            Remove-Item -LiteralPath $resolvedTarget -Recurse -Force
         }
 
         $extra = if ($name -eq 'self-contained') {
@@ -100,8 +111,19 @@ try {
         if (-not (Test-Path (Join-Path $target 'prompts'))) {
             throw "发布结果缺少 prompts 目录：$target"
         }
+        # 构建清单与全部原生依赖许可证必须一起分发。
+        foreach ($notice in Get-ChildItem -LiteralPath $nativeDirectory -File | Where-Object { $_.Extension -in '.txt', '.json' }) {
+            if (-not (Test-Path -LiteralPath (Join-Path $target "ThirdParty/OpenCV/$($notice.Name)"))) {
+                throw "发布结果缺少 OpenCV 许可证或构建清单：$($notice.Name)"
+            }
+        }
     }
 }
 finally {
-    Remove-Item $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    # 临时目录仅由本脚本创建，解析后再次确认没有越出系统临时目录。
+    $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    $scratchPath = (Resolve-Path -LiteralPath $scratch).Path
+    if ($scratchPath.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase)) {
+        Remove-Item -LiteralPath $scratchPath -Recurse -Force -ErrorAction SilentlyContinue
+    }
 }

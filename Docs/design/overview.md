@@ -53,7 +53,7 @@ v2 变更：
 | 日志 | Serilog（文件 + 界面） | 相同 |
 | Win32 | Vanara.PInvoke（User32 / Gdi32 / DwmApi / SHCore） | 相同 |
 | D3D11 | **Vortice.Windows** | BGI 用的 SharpDX 已于 2019 年停止维护，这里替换 |
-| 图像 | 纯 C# 实现缩放、签名和 JPEG 编码，与 cv2 逐字节一致（见第 8 节）；OpenCvSharp 只在测试和基准中作对照 | BGI 用的是完整的 `OpenCvSharp4.Windows` |
+| 图像 | 裁剪编译 OpenCV 4.14.0（core / imgproc / imgcodecs，仅 JPEG），通过本地原生接口引用，见第 8 节 | BGI 用的是完整的 `OpenCvSharp4.Windows` |
 | JSON | **只用 System.Text.Json**，热路径用 `Utf8JsonWriter` | BGI 混用 Newtonsoft 和 STJ |
 | HTTP | `HttpClient` + `SocketsHttpHandler` | — |
 | 测试 | xUnit | — |
@@ -78,7 +78,7 @@ v2 变更：
 ├───────────────────────────────┬──────────────────────────────┤
 │ 基础设施 LumineDesk.Infrastructure │ 平台 LumineDesk.Platform.Windows │
 │   模型服务 HTTP 客户端          │   截图 / 输入 / 窗口 / 守护    │
-│   配置、提示词、JSONL 的读写    │   图像处理（纯 C#）            │
+│   配置、提示词、JSONL 的读写    │   图像处理（裁剪版 OpenCV）    │
 └───────────────────────────────┴──────────────────────────────┘
 ```
 
@@ -121,7 +121,7 @@ LumineDesk.slnx
 │  │   ├─ Capture/          Wgc（含 HDR）、BitBlt、DwmSharedSurface、FrameBufferPool、CursorOverlay、TextureReader
 │  │   ├─ Input/            ScanCodeInput
 │  │   ├─ Guard/            UserMouseGuard、StopHotkey、MousePrecisionGuard
-│  │   ├─ Imaging/          FrameEncoder（IFrameEncoder 实现）；Jpeg/（JPEG 编码器）；Scaling/（双线性、区域插值）
+│  │   ├─ Imaging/          FrameEncoder（IFrameEncoder 实现）；OpenCV 原生接口与安全句柄
 │  │   ├─ Timing/           HighResolutionWaiter
 │  │   ├─ Simulation/       模拟游戏环境（调试）：生成画面的截图器、只记录的输入、始终在前台的窗口
 │  │   ├─ Security/         DpapiSecretProtector
@@ -139,7 +139,7 @@ LumineDesk.slnx
 │  ├─ LumineDesk.Platform.Windows.Tests 图像处理（与 cv2 逐字节对比）、帧缓冲、计时、输入映射
 │  └─ LumineDesk.App.Tests             XAML 加载、组合根解析、ViewModel 流程
 ├─ tools/
-│  ├─ LumineDesk.Bench                 图像处理基准：C# 实现与 OpenCV 的单线程耗时对比（先校验输出一致）
+│  ├─ LumineDesk.Bench                 裁剪版 OpenCV 的帧编码与画面签名基准
 │  └─ LumineDesk.Smoke                 在交互式桌面上手动运行的平台冒烟测试
 ├─ prompts/                            从原版拷贝的 games/*.txt、modes/*.txt，作为内置默认值
 ├─ build/publish.ps1                    发布单文件包（自带运行时 / 依赖运行时），CI 和本地共用
@@ -226,7 +226,7 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 ### 5.2.1 截图实现要点
 
 - 4 种方式共用一个池化的 BGRA 帧缓冲（带引用计数）：截图器持有最新一帧，读取方租借同一个缓冲，不复制。全尺寸帧只有从 GPU 或 DIB 回读的那 1 次 CPU 拷贝。
-- **WGC**：用 `CreateFreeThreaded` 创建帧池，帧在系统线程上到达，最多处理约 60 帧/秒。HDR 模式用 compute shader 转成 SDR，算法沿用 BGI。客户区位置按 `DWMWA_EXTENDED_FRAME_BOUNDS` 计算。
+- **WGC**：用 `CreateFreeThreaded` 创建帧池，帧在系统线程上到达，按累计 deadline 处理约 60 帧/秒；允许最多 1 ms 的回调提前量，避免 60 Hz 的轻微抖动造成漏帧。处理成功后按原节拍推进，跳过已错过的时隙，不补帧、不以实际回调时刻重新起算，避免 144 Hz 回调被固定间隔检查降到 48 帧/秒。HDR 模式用 compute shader 转成 SDR，算法沿用 BGI。客户区位置按 `DWMWA_EXTENDED_FRAME_BOUNDS` 计算。
 - **DWM**：每秒轮询 60 次。共享表面可能覆盖整个窗口矩形，也可能只覆盖可见部分，两种情况都按尺寸识别。
 - **BitBlt**：每秒轮询 30 次（开销较大）。
 - 轮询式截图连续失败超过 2 秒时报错，与 Core 判定帧陈旧的时长相同。
@@ -303,7 +303,7 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 ### 5.8 主程序（App）
 
 - **便携部署**：所有数据放在程序目录下。`User/settings.json` 保存设置（API Key 用 DPAPI 加密），`User/prompts/games/` 保存提示词覆盖，`User/mouse_settings_backup.json` 是指针设置的备份，`log/` 是程序日志，`execution_data/` 是 JSONL 执行日志（相对路径以程序目录为根）。
-- **打包**：win-x64 单文件 `LumineDesk.exe`，旁边是内置 `prompts\`。分两种包：自带 .NET 10 运行时（单文件压缩），以及依赖目标机器已装的 .NET 10 桌面运行时。目前没有需要随包分发的原生图像库（OpenCV 已去掉）；如有其他原生库，会打进单文件，首次运行解压到 `%TEMP%\.net\`。截图用的 WGC 需要目标框架带 Windows SDK 版本号，这会引用整个 WinRT 投影 `Microsoft.Windows.SDK.NET.dll`（约 25 MB），发布时只裁剪这一个程序集（剩约 0.1 MB），其他程序集原样复制；开启裁剪时 SDK 写入 runtimeconfig 的运行时开关全部去掉，运行时行为与不裁剪时相同。ILLink 只支持自带运行时的发布，所以 `publish.ps1` 先发布 self-contained 并导出裁剪后的投影，framework-dependent 包用它替换（裁剪结果只取决于引用投影的自有代码，与包的类型无关）。不带运行时的包约 10 MB，自带运行时的约 63 MB。不用 `IncludeAllContentForSelfExtract`，否则 `AppContext.BaseDirectory` 会指向解压目录，便携数据就不在 exe 旁边了。WPF 不支持裁剪，不开 trimming。
+- **打包**：win-x64 单文件 `LumineDesk.exe`，旁边是内置 `prompts\`。分两种包：自带 .NET 10 运行时（单文件压缩），以及依赖目标机器已装的 .NET 10 桌面运行时。裁剪编译的 `LumineDesk.OpenCv.dll` 打进单文件，首次运行解压到 `%TEMP%\.net\`。截图用的 WGC 需要目标框架带 Windows SDK 版本号，这会引用整个 WinRT 投影 `Microsoft.Windows.SDK.NET.dll`（约 25 MB），发布时只裁剪这一个程序集（剩约 0.1 MB），其他程序集原样复制；开启裁剪时 SDK 写入 runtimeconfig 的运行时开关全部去掉，运行时行为与不裁剪时相同。ILLink 只支持自带运行时的发布，所以 `publish.ps1` 先发布 self-contained 并导出裁剪后的投影，framework-dependent 包用它替换（裁剪结果只取决于引用投影的自有代码，与包的类型无关）。包体积随原生库与运行时版本变化，以打包脚本的实际输出为准。不用 `IncludeAllContentForSelfExtract`，否则 `AppContext.BaseDirectory` 会指向解压目录，便携数据就不在 exe 旁边了。WPF 不支持裁剪，不开 trimming。
 - **单实例**：两个实例会争用 ClipCursor 和指针设置备份，第二个实例启动时提示后退出。
 - **设置**：界面线程直接修改当前设置，500 ms 防抖后原子写盘。开始运行时深拷贝一份快照交给会话，运行中修改设置不影响正在运行的会话。设置文件损坏时另存为 `.broken`，然后使用默认值。
 - **兜底还原**：启动时按备份还原上次异常退出遗留的指针设置。进程退出或出现未处理异常时，解除 ClipCursor 并还原指针设置。关闭主窗口时先请求停止，最多等待 5 秒让会话收尾。
@@ -482,6 +482,7 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 - `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`：遮罩不进入任何截图，模型看不到遮罩。
 - 停靠在客户区内的四个角（默认左下角），或窗口外右侧（放不下时退回客户区右上角）。跟随的窗口：有会话时为会话绑定的窗口，没有会话时为主窗口第 2 步选中的窗口。只在该窗口位于前台时显示并置顶，其他时候隐藏。
 - 位置用 `SetWindowPos` 以物理像素设置（`SWP_NOACTIVATE`），只在位置变化时调用；按目标显示器的 DPI 换算尺寸。
+- 跟随窗口移动沿用 BGI `Win32GameWindow` 的方案：`Platform/Overlay/WindowMoveWatcher` 在界面线程上用 `SetWinEventHook`（`WINEVENT_OUTOFCONTEXT`，只订阅目标窗口所属进程）监听 `EVENT_SYSTEM_MOVESIZESTART/END` 和 `EVENT_OBJECT_LOCATIONCHANGE`，只处理 `OBJID_WINDOW` 且句柄为目标窗口的事件。拖动或缩放游戏窗口时，事件经界面线程的消息循环到达，`OverlayController` 立即重新定位（不更新内容）；最小化或失去前台时立即隐藏。100 ms 的轮询保留，负责内容刷新、显示与隐藏，以及钩子装不上时的兜底。目标窗口变化时重新安装钩子，遮罩关闭时卸载。
 - Ctrl+F11 在“隐藏 / 标准 / 详细”三档之间切换，与 Ctrl+F12 一样轮询按键状态，不拦截游戏按键。`OverlayMode.Compact` 在界面上叫“标准”，枚举名不变以兼容旧设置。
 
 **视觉**：
@@ -489,8 +490,8 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 - 半透明深色卡片：背景 `#0E1116`，不透明度默认 72%（设置可调，只作用于背景），圆角 12，1 px 白色 10% 描边，外阴影。分层窗口用不了系统 Acrylic 模糊，因此不做模糊，靠深色底和文字的轻微阴影保证在明亮场景上可读。
 - 文字分三级：主文字 `#F2F5F8`；次要 70%；辅助 45%。数字使用等宽数字（`Typography.NumeralAlignment="Tabular"`），刷新时不跳动。
 - 语义色只用于状态和延迟：绿 `#4ADE80`、琥珀 `#FBBF24`、红 `#F87171`；思考标题用青色 `#5BD1FF`。
-- 尺寸固定：标准 360×360，详细 420×500（DIP），高度不超过客户区的 45%（最低 240）。尺寸只随档位和游戏客户区高度变化，内容多少不影响窗口大小，窗口位置因此不会跳动。
-- 内容放不下时省略，不撑大窗口：状态、延迟在上，动作、计数和热键提示固定在底部，思考占用中间剩余空间；较早的思考放不下时整条隐藏，最新思考按行数截断；每个动作切片格最多显示 2 个按键，多出的用“…”表示；其余单行文字以省略号截断。
+- 尺寸固定：标准 400×420，详细 480×560（DIP），高度不超过客户区的 45%（最低 240）。宽度按真实思考的长度确定（常见 50~200 字，标准档每行约 30 字，详细档约 37 字）。尺寸只随档位和游戏客户区高度变化，内容多少不影响窗口大小，窗口位置因此不会跳动。
+- 内容放不下时省略，不撑大窗口：状态、延迟在上，动作、计数和热键提示固定在底部，思考占用中间剩余空间；最新思考优先，按“行数上限（标准 7 行、详细 9 行）”和“剩余空间能放下的整行数”中较小的一个截断（`LineClamp`，最后一行以省略号结尾），较早的思考每条最多 2 行，放不下时整条隐藏；每个动作切片格最多显示 2 个按键，多出的用“…”表示；其余单行文字以省略号截断。
 - 启动中、错误、总结这些较小的卡片在固定大小的窗口内靠停靠的一角显示（左下停靠就靠左下），位置同样不动。
 - 动效：新思考淡入并下推旧条目（150 ms）；其他数值直接刷新，不做动画，避免分散注意力。
 
@@ -504,9 +505,9 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 │ 186 ms   ▂▃▂▅▃▂▂▃▂▃▅▂▂▃▂  ┄┄┄ 200 ms        │    大数字 + 近 60 步柱状图 + 预算线
 │ 推理 142 ms                                  │
 │ 思考 · 3 秒前                                 │ ③ 最近 3 条思考
-│ 前方有宝箱，先靠近再按 F 打开，然后沿          │    最新：主文字，最多 4 行
+│ 前方有宝箱，先靠近再按 F 打开，然后沿          │    最新：主文字，最多 7 行
 │ 小路向北走到传送锚点。                         │
-│ 12 秒前  向左转，寻找传送锚点                   │    较早：次要色，各 1 行
+│ 12 秒前  向左转，寻找传送锚点                   │    较早：次要色，各 2 行
 │ 25 秒前  对话结束，继续跟随任务指引             │
 │ 动作                                          │ ④ 当前一批动作
 │ [W][W][W ⇧][W ⇧][W][F]    鼠标 ↗ +24, −6      │    6 个切片 + 本批鼠标合计
@@ -515,14 +516,14 @@ Core 和 Infrastructure 都是 `net10.0`，测试可以不依赖 Windows 运行�
 
 1. **状态行**：状态点 + 状态文字 + 模式标签；右侧运行时长和步数（辅助色）。下方 2 px 细条表示上下文占用（`ContextUsage.Fill`，青色，超过 85% 变琥珀），不显示数字。
 2. **延迟**：大号数字为最近一步的端到端延迟（画面采集到动作开始，`TelemetryMetric.EndToEnd`），按 200 ms 预算着色：≤ 200 绿，≤ 400 琥珀，> 400 红。右侧是近 60 步的迷你柱状图（每根柱同样按预算着色），虚线为预算线。下一行小字“推理 142 ms”（`Inference`）。
-3. **思考**：最近 3 条 `ThoughtEntry`。最新一条用主文字、最多 4 行，标题带“n 秒前”；较早两条用次要色，每条 1 行，前面是相对时间。即时模式（没有思考）时整块隐藏。
+3. **思考**：最近 3 条 `ThoughtEntry`。最新一条用主文字、最多 7 行（按剩余空间再整行截断），标题带“n 秒前”；较早两条用次要色，每条最多 2 行，前面是相对时间。即时模式（没有思考）时整块隐藏。
 4. **动作**：当前正在执行的一批（`CurrentSlices`），画成 6 个等宽切片格（每格 33 ms）：格内是按键简写（W、⇧、Ctrl、Space、F、左键 等），有鼠标位移的格在角上加一个小方向箭头；右侧显示这一批的鼠标位移合计（方向箭头 + dx, dy）和滚轮。没有动作时显示“等待模型回复…”。不显示原始动作文本。
 
 **详细档**：在标准档基础上增加：
 
 - 延迟：大数字下方加一条分段条，按本步各阶段耗时比例显示“帧龄 · 编码 · 网络 · 服务端 · 等待执行”，下一行“近 60 步 中位 182 · P95 240 · 超预算 12%”。
 - 上下文：状态行细条旁显示 `12.3K / 32K`，以及思考历史 `3/5 轮`、动作历史帧数。
-- 思考：增加到 5 条；显示“已 n 步未思考”和强制思考倒计时（`force_thinking_steps` 不为 0 时）。
+- 思考：增加到 5 条（最新一条最多 9 行，放不下的较早思考整条隐藏）；显示“已 n 步未思考”和强制思考倒计时（`force_thinking_steps` 不为 0 时）。
 - 动作：当前按住的键、动作衔接（延长 n ms 及原因）。
 - 底部一行计数：重试 n · 推理出错 n · 接管 n 次 · 失焦 n 次 · 上下文重置 n 次。
 
@@ -586,12 +587,15 @@ App 层把失败原因映射为“标题 + 建议”，原始信息折叠在“�
 每个 observation 对应一个 `StepTrace`，所有时间点用 `Stopwatch.GetTimestamp()` 记录，并在开始和结束时附上 Unix 时间，便于与服务端日志对齐。
 
 ```text
-帧到达 ─ 帧龄 ─ 取帧 ─ 缩放 ─ JPEG 编码 ─ Base64+JSON 序列化 ─ HTTP 发送
+截图回调/轮询开始 ─ GPU 拷贝提交 ─ Map 等待 ─ CPU 拷贝 ─ 发布帧 ─ 帧龄 ─ 取帧
+  ─ 缩放 ─ JPEG 编码 ─ Base64+JSON 序列化 ─ HTTP 发送
   ─ [服务端：X-Evaluation-Timing 全部字段] ─ 收到响应 ─ JSON 解析 ─ parse_output
   ─ 在 queued 中等待 ─ 动作开始 ─ 6 个切片（各自实际耗时）─ 交接/延长 ─ 动作结束
 ```
 
 - 原版已有的字段（`request_json_encode_ms`、`inference_latency_ms`、`action_slices_duration_ms`、`action_overrun_ms`、`action_input_grace_ms` 等）保持原名，新增的阶段耗时统一用 `*_ms` 命名，写入同一条 JSONL 记录。
+- 截图计时通过 Core Port 中的不可变 `FrameCaptureTiming` 随帧租借一起传递，发布新帧不会覆盖旧租借的计时。`capture_before_publish_ms` 是从截图回调/轮询开始到发布的总耗时（包含锁等待、几何查询、HDR 转换提交、回读和指针叠加）；`capture_gpu_copy_submit_ms` 只计 CPU 提交 GPU 拷贝调用，不能视为 GPU 执行时间；`capture_map_wait_ms` 是同步 Map 调用耗时（含等待 GPU）；`capture_cpu_copy_ms` 只计像素拷贝。后三项是总耗时的子阶段，性能页分别统计，不能与总耗时重复相加；BitBlt 的 GPU 两项缺省，模拟截图不产生这些真实截图指标。
+- WGC 额外把系统帧的 `SystemRelativeTime`（合成器渲染时刻，QPC）换算到会话时钟，在观察时记录 `observation_source_age_ms`。原有 `CapturedAt`、`observation_age_ms` 和端到端指标仍从发布时刻起算，保持原版的帧陈旧与焦点切换规则；新源帧龄包含回调排队和回读延迟。没有源时间戳的截图方式不伪造此指标。
 - `X-Evaluation-Timing`、`usage`、`_latency_ms`、`_gpu_wall_ms` 原样记录。
 - 人手接管、切回游戏、游戏失焦、重试退避、上下文重置作为事件写入旁路文件 `<log>.events.jsonl`（与原版的 `<log>.server.jsonl` 同样的命名方式），字段为 `event`、`started_at_unix`、`ended_at_unix`、`duration_ms`、`message`、`ended_by`（下一个状态，或会话结束方式）和 `error`。主 JSONL 每行仍只有步骤记录，原版的读取工具不受影响。事件由 `RunEventRecorder` 根据状态变化生成，由日志写入线程写盘。
 - 每个切片执行完后通过 `IAgentMonitor.OnSliceExecuted` 上报实际耗时（含失焦等待的切片不上报），统计为“切片偏差”（实际 − 33.3 ms），不写入记录。
@@ -603,10 +607,11 @@ App 层把失败原因映射为“标题 + 建议”，原始信息折叠在“�
 
 **选型**：
 
-- 纯 C# 实现（`Platform.Windows/Imaging/FrameEncoder`），按 OpenCV 4.14 与 libjpeg-turbo 3.1.3 的源码逐段移植，过程见 8.1。最初用的是 OpenCvSharp 精简运行时，因为原生库太大（53.5 MB）而替换。
-- 已验证：对同一张 1920×1080 测试画面，4 种目标尺寸下缩放后的像素、画面签名，以及 JPEG 字节，都与 Python cv2 按原版流程（整帧 BGRA→BGR 后缩放）的输出完全相同；并与 OpenCvSharp 在大量尺寸和画面上逐字节对比（`tests/LumineDesk.Platform.Windows.Tests/Imaging`）。
-- 理由：缩放插值和 JPEG 编码与 cv2 逐像素一致，模型输入不会因为换库而出现偏差。
-- 实现封装在 `IFrameEncoder` 后面。原来的 OpenCV 实现 `OpenCvFrameEncoder` 移到了测试项目，作为对照（基准工具链接同一个文件）。
+- `Platform.Windows/Imaging/FrameEncoder` 保留 `IFrameEncoder` 边界；缩放、BGRA→BGR 和 JPEG 全部调用 OpenCV，删除手写缩放、JPEG 及 SIMD 实现。
+- `native/LumineDesk.OpenCv` 只提供薄的 C ABI 封装，静态链接 OpenCV 4.14.0 的 `core`、`imgproc`、`imgcodecs` 与内置 libjpeg-turbo。只启用 JPEG，关闭 IPP、OpenCL、视频、GUI、DNN、其他图像格式和语言绑定；由链接器移除未引用函数。保留 SSE/AVX 运行时分派和 JPEG SIMD。
+- 产物只有 `LumineDesk.OpenCv.dll`，不依赖 OpenCvSharp、完整 OpenCV 运行时或另装 VC++ 运行库。C# 通过 `LibraryImport` 本地引用；原生句柄由安全句柄拥有，随会话释放。
+- 预处理与签名使用独立工作区及锁，可分别在推理线程和动作线程执行；复用 `cv::Mat` 与 JPEG 缓冲，不触碰 Dispatcher。原生异常转为错误码与 UTF-8 错误信息，不穿过 ABI。
+- Python cv2 金标数据继续校验像素、JPEG 字节和 240 个签名值；OpenCvSharp 仅在测试中作为独立对照，不进入发布包。
 
 **拷贝对比（以 1080p 客户区为例）**：
 
@@ -616,32 +621,20 @@ App 层把失败原因映射为“标题 + 建议”，原始信息折叠在“�
 | 保存最新帧 | `frame.copy()` | 无拷贝（引用计数租借） |
 | 取帧 | `frame_buffer.copy()` | 无拷贝（租借） |
 | 裁剪 | `frame[y1:y2, x1:x2].copy()` | 无（客户区已在 GPU 上裁好） |
-| 缩放 | 1 次（输出 1280×720） | 1 次，从 BGRA 直接缩放到池化的小图 |
-| BGR 转换 | 在截图时对全尺寸图做 | 不做（缩放和 JPEG 编码直接处理 BGRA） |
-| JPEG | `imencode` | C# 编码器，与 `imencode` 逐字节相同 |
+| 缩放 | 1 次（输出 1280×720） | 用 `cv::Mat` 包装 BGRA 原帧，不复制；需要时缩放到复用的小图 |
+| BGR 转换 | 在截图时对全尺寸图做 | 与当前原版 `process_frame` 一致，缩放后再转 BGR |
+| JPEG | `imencode` | `cv::imencode`，质量 95、4:2:0；编码结果拷贝到托管字节数组 |
 | Base64 + JSON | `b64encode` → str → orjson 再次拷贝 | `Utf8JsonWriter.WriteBase64StringValue` 直接写入池化的请求缓冲 |
 
-全尺寸帧的 CPU 拷贝从原版的约 4~5 次减少到 1 次。continuity 签名按 `FrameId` 懒计算并缓存。
+全尺寸帧的 CPU 拷贝从原版的约 4~5 次减少到 1 次。continuity 签名按 `FrameId` 懒计算并缓存；OpenCV 区域插值缩到 20×12 后，保留原版 `int(mean(BGR))` 的取整规则。
 
-### 8.1 去掉 OpenCV 原生库（已完成）
+### 8.1 裁剪编译与本地引用
 
-OpenCvSharp 的精简运行时实际编进了约 40 个模块，`OpenCvSharpExtern.dll` 有 53.5 MB，而这里只用到其中 4 个函数。实测（winhost，单线程，1280×720，质量 95）：缩放约 0.17 ms（20 线程）、去掉 Alpha 约 0.02 ms、JPEG 编码约 1.9~2.0 ms、画面签名约 1.5 ms；关闭 IPP 后耗时和输出都不变，说明起作用的是 OpenCV 自己的 SIMD 代码和 libjpeg-turbo 3.1.3。
-
-计划分三步，每一步都要求与 cv2 逐字节一致、且不慢于 OpenCV：
-
-1. **缩放和画面签名改用 C#（已完成）**：`Platform.Windows/Imaging/Scaling/`，按 OpenCV 4.14 `resize.cpp` 逐段移植，`Imaging/FrameEncoder` 把缩放、签名和 JPEG 串起来，实现 `IFrameEncoder`。
-   - 双线性（`LinearResizer`）：系数计算与 `hal::resize` 相同（double 比例，float 坐标，`saturate_cast<short>` 五取偶）；横向是精确的整数乘加，存 `H >> 4`；纵向是 OpenCV 对 8 位图像的近似公式 `((b0*H0)>>16) + ((b1*H1)>>16) + 2) >> 2`（它的 SIMD 和标量代码都用这个公式）。宽高恰好缩小一半时 OpenCV 改用 2×2 平均 `(a+b+c+d+2)>>2`（`HalfScaler`），这里同样处理。
-   - 区域插值（`AreaResizer`，签名用）：整数倍时块内求和后 `cvRound(sum * (1f/面积))`；非整数倍时按 `computeResizeAreaTab` 的权重做 float 累加，运算顺序与原版相同（乘、加分开，不用 FMA）；任一方向放大时退化成双线性的变体。
-   - 缩放和编码都直接处理 BGRA，不再做颜色转换。原版先转 BGR 再缩放，因为各通道独立计算，结果相同（金标数据验证）。
-   - 验证：与 `cv::resize` 逐字节对比（双线性 20 组尺寸、签名 15 种源尺寸 × 噪声 / 极值画面 × 三个 SIMD 档位，源图带行填充），`FrameEncoder` 与 `OpenCvFrameEncoder` 对比 6 种窗口尺寸 × 4 种输入尺寸的 JPEG 字节和签名，以及 Python cv2 金标数据。
-   - 耗时（`LumineDesk.Bench -- scaling`，C# 单线程，与 OpenCV 默认线程数即现状相比）：1920×1080 → 1280×720 缩放 0.49 ms 对 1.10 ms，恰好一半 0.19 ms 对 0.68 ms，签名 0.26 ms 对 1.48 ms（非整数倍 0.54 ms 对 1.78 ms）；整个帧编码（缩放 + JPEG）快 1.24~1.36 倍。模拟无 AVX2 时 SSE4.1 档的帧编码仍快 1.06~1.14 倍。
-2. **C# JPEG 编码器（已完成）**：`Platform.Windows/Imaging/Jpeg/`，按 libjpeg-turbo 的流程逐段移植：颜色转换（jccolor）、4:2:0 下采样（jcsample h2v2，偏置 1、2 交替）、边缘复制与补齐空块（jcprepct、jccoefct）、ISLOW 整数 DCT（jfdctint）、倒数乘法量化（jcdctmgr）、标准 Huffman 表编码（jchuff），文件头顺序为 SOI、APP0、DQT×2、SOF0、DHT×4、SOS。
-   - AVX2 实现：颜色转换用 vpmaddwd 成对乘加（与 jccolext-avx2 相同的系数拆分）；DCT 两遍各在 8 个 32 位通道上并行，乘法展开成输入的线性组合后用 vpmaddwd；量化压成 16 位后用两次无符号高位乘法；Huffman 用“（零游程, 值）→ 码字 + 数值位 + 长度”的组合表和 64 位写位缓冲。按 CPU 自动选三档（`SimdLevel`，缩放也用）：AVX2；SSE4.1（运算与 AVX2 相同，每次处理一半数据，给 Haswell 以前的酷睿、2020 年前后以前的奔腾 / 赛扬、Atom 架构低功耗型号、锐龙以前的 AMD 用）；逐行对照 C 代码的标量实现（约慢 5 倍，只给连 SSE4.1 都没有的 CPU）。没有 AVX2 的 CPU 也没有 BMI1，`TrailingZeroCount` 会编译成 bsf，而 bsf 依赖目标寄存器的旧值，使 Huffman 循环的每一轮都要等上一轮的查表，所以这时改用 de Bruijn 乘法查表求最低位。
-   - 验证：与 OpenCV 对比 16 种尺寸（含奇数宽高、需要空块的尺寸）× 渐变 / 噪声 / 0 与 255 极值画面 × BGR / BGRA × 三个 SIMD 档位，质量 1~100，带行填充的 stride，以及金标数据中 Python cv2 的 4 组 JPEG 字节，全部逐字节相同。
-   - 单线程耗时（`tools/LumineDesk.Bench`，与 OpenCV 现状“BGRA→BGR + imencode”相比）：常规画面 1280×720 为 1.79 ms 对 2.17 ms（快 1.22 倍），960×540 快 1.17 倍，640×360 快 1.18 倍；高细节画面快 1.19~1.32 倍。直接编码 BGRA，省掉去 Alpha 这一步。模拟不支持 AVX2 的 CPU（`DOTNET_EnableAVX2=0`，OpenCV 一侧 `JSIMD_FORCESSE2=1`、`OPENCV_CPU_DISABLE=AVX2,FP16,AVX`）时，SSE4.1 档比 OpenCV 的 SSE2 版本快 1.07~1.16 倍。基准默认把计时线程绑定到逻辑 CPU 0（`--cpu N` 可改），避免在大小核之间迁移。
-3. 并行 JPEG（暂不做）：按条带并行做 DCT 与 Huffman，最后按位拼接，输出不变。前两步之后单线程已比原来的 OpenCV（多线程缩放）快，1280×720 的整帧编码约 3.5 ms，暂无必要。
-
-第 1、2 步完成后已把 `IFrameEncoder` 的实现换成 `FrameEncoder`，Platform.Windows 不再引用 OpenCvSharp，发布包里不再有 `OpenCvSharpExtern.dll`。OpenCvSharp 只留在测试项目和基准工具中作为对照。
+- `build/build-opencv.ps1` 下载并校验固定版本源码与 NASM，在 Windows x64 上用 MSVC / CMake / Ninja 编译 Release 原生库。源码、构建树位于忽略的 `artifacts/opencv-cache`；可重复构建命令与依赖说明见 `native/LumineDesk.OpenCv/README.md`。
+- `jpeg-only.patch` 仅给上游无开关的 BMP 注册和未使用的 JPEG 解码器注册增加编译开关，不改动图像算法。
+- 编译结果、版本清单与第三方许可证放在 `native/LumineDesk.OpenCv/runtimes/win-x64/native`，由 Platform 项目传递到测试、工具和 App 输出目录；发布单文件时嵌入原生 DLL，许可证随包提供。
+- 原生库缺失时构建明确提示先运行脚本，不回退到完整 OpenCV。GitHub Actions 在测试和发布前执行同一脚本并缓存构建目录。
+- `LumineDesk.Bench` 只测真实使用的 OpenCV 编码与签名路径；不保留已删除的手写算法基准。
 
 ## 9. 运行流程
 

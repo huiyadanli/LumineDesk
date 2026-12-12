@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using LumineDesk.Core.Ports;
 using LumineDesk.Platform.Windows.Native;
 using LumineDesk.Platform.Windows.Window;
@@ -48,6 +49,7 @@ public sealed class BitBltCaptureSource : PollingCaptureSource
     /// <inheritdoc />
     protected override bool CaptureOnce()
     {
+        var captureStartedAt = Clock.Now;
         if (User32.IsIconic(Window) || !WindowGeometry.TryGetClientScreenRect(Window, out var client)
                                     || client.Width <= 0 || client.Height <= 0)
         {
@@ -61,9 +63,12 @@ public sealed class BitBltCaptureSource : PollingCaptureSource
         }
 
         var buffer = Pool.Rent(_width, _height);
+        double cpuCopyMs;
         try
         {
+            var copyStarted = Stopwatch.GetTimestamp();
             CaptureSourceCopy.CopyRows(_bits, _width * 4, buffer);
+            cpuCopyMs = Stopwatch.GetElapsedTime(copyStarted).TotalMilliseconds;
             _cursor.Draw(buffer, client.Left, client.Top);
         }
         catch
@@ -72,7 +77,7 @@ public sealed class BitBltCaptureSource : PollingCaptureSource
             throw;
         }
 
-        Publish(buffer);
+        Publish(buffer, new FrameCaptureTiming(captureStartedAt, null, null, null, cpuCopyMs));
         return true;
     }
 

@@ -1,4 +1,5 @@
 using LumineDesk.Core.Agent;
+using LumineDesk.Core.Ports;
 using LumineDesk.Core.Protocol;
 using LumineDesk.Core.Telemetry;
 using LumineDesk.Core.Tests.Fakes;
@@ -9,6 +10,24 @@ namespace LumineDesk.Core.Tests.Agent;
 /// <summary>游戏控制器：输入执行、焦点处理与取帧。</summary>
 public class GameControllerTests
 {
+    /// <summary>源帧龄包含发布前延迟，但原版陈旧帧判断与发布时刻元数据不变。</summary>
+    [Fact]
+    public void Observe_ReportsSourceAgeWithoutChangingPublishAge()
+    {
+        var clock = new ManualClock();
+        using var env = new TestEnvironment(clock: clock);
+        env.Frames.CaptureTiming = new FrameCaptureTiming(clock.Now - 0.02, clock.Now - 3, 0.1, 4, 0.3, 20);
+        var (frame, metadata) = env.Game.Observe();
+        using (frame)
+        {
+            Assert.Equal(clock.UnixNow, metadata.CapturedAtUnix);
+            Assert.Equal(0, metadata.AgeMs);
+            Assert.Equal(3000.0, metadata.SourceAgeMs);
+            Assert.Equal(env.Frames.CaptureTiming, metadata.CaptureTiming);
+            Assert.Equal(3000.0, metadata.ToJson().GetDouble("observation_source_age_ms"));
+        }
+    }
+
     /// <summary>切片依次按键、移动、滚轮；按住的键跨切片不重复按下；批次结束后全部松开。</summary>
     [Fact]
     public void Step_ExecutesSlicesAndReleasesAtEnd()

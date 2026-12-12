@@ -359,6 +359,11 @@ public sealed class TelemetryHub : IAgentMonitor
         var serverTiming = transport?["server_timing"] as JsonObject;
         var usage = record["server_usage"] as JsonObject;
 
+        Add(TelemetryMetric.CaptureBeforePublish, record.GetDouble("capture_before_publish_ms"));
+        Add(TelemetryMetric.CaptureGpuCopySubmit, record.GetDouble("capture_gpu_copy_submit_ms"));
+        Add(TelemetryMetric.CaptureMapWait, record.GetDouble("capture_map_wait_ms"));
+        Add(TelemetryMetric.CaptureCpuCopy, record.GetDouble("capture_cpu_copy_ms"));
+        Add(TelemetryMetric.ObservationSourceAge, record.GetDouble("observation_source_age_ms"));
         Add(TelemetryMetric.ObservationAge, record.GetDouble("observation_age_ms"));
         Add(TelemetryMetric.FrameResize, record.GetDouble("frame_resize_ms"));
         Add(TelemetryMetric.FrameEncode, record.GetDouble("frame_encode_ms"));

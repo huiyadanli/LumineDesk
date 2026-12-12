@@ -132,14 +132,21 @@ public sealed partial class GameController
                              && (capturedAfter is null || lease.CapturedAt >= capturedAfter);
                 if (usable)
                 {
-                    var age = Math.Max(0, _clock.Now - lease.CapturedAt);
+                    var observedAt = _clock.Now;
+                    var age = Math.Max(0, observedAt - lease.CapturedAt);
                     if (checkAge && age > _options.MaxFrameAgeSeconds)
                     {
                         staleAge = age;
                     }
                     else
                     {
-                        return (lease, new ObservationMetadata(lease.CapturedAtUnix, lease.FrameId, age * 1000));
+                        // 原版的陈旧帧判断仍使用发布时刻；源帧龄另行记录，包含回调排队与回读。
+                        var captureTiming = lease.CaptureTiming;
+                        double? sourceAgeMs = captureTiming?.SourceFrameAt is { } sourceAt
+                            ? Math.Max(0, (observedAt - sourceAt) * 1000)
+                            : null;
+                        return (lease, new ObservationMetadata(lease.CapturedAtUnix, lease.FrameId, age * 1000,
+                            captureTiming, sourceAgeMs));
                     }
                 }
 

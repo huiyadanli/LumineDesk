@@ -48,6 +48,11 @@ public class TelemetryTests
         {
             ["observation_index"] = 7,
             ["observation_age_ms"] = 12.5,
+            ["capture_before_publish_ms"] = 6.5,
+            ["capture_gpu_copy_submit_ms"] = 0.2,
+            ["capture_map_wait_ms"] = 4.0,
+            ["capture_cpu_copy_ms"] = 0.4,
+            ["observation_source_age_ms"] = 25.0,
             ["observation_captured_at_unix"] = 100.000,
             ["frame_resize_ms"] = 1.5,
             ["frame_encode_ms"] = 3.0,
@@ -90,6 +95,12 @@ public class TelemetryTests
         Assert.Equal(50.0, snapshot.Metrics[TelemetryMetric.QueueWait].Last, 3);
         Assert.Equal(350.0, snapshot.Metrics[TelemetryMetric.EndToEnd].Last, 3);
         Assert.Equal(220.0, snapshot.Metrics[TelemetryMetric.ModelLatency].Last);
+        Assert.Equal(6.5, snapshot.Metrics[TelemetryMetric.CaptureBeforePublish].Last);
+        Assert.Equal(0.2, snapshot.Metrics[TelemetryMetric.CaptureGpuCopySubmit].Last);
+        Assert.Equal(4.0, snapshot.Metrics[TelemetryMetric.CaptureMapWait].Last);
+        Assert.Equal(0.4, snapshot.Metrics[TelemetryMetric.CaptureCpuCopy].Last);
+        Assert.Equal(25.0, snapshot.Metrics[TelemetryMetric.ObservationSourceAge].Last);
+        Assert.Equal(12.5, snapshot.Metrics[TelemetryMetric.ObservationAge].Last);
         Assert.Equal(0.25, snapshot.Context.Fill!.Value, 6);
         Assert.Equal(2, snapshot.Context.HistoryRounds);
         Assert.Equal(30, snapshot.Context.ActionFrames);

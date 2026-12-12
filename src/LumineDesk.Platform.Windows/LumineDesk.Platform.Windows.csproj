@@ -18,6 +18,18 @@
     <ProjectReference Include="..\LumineDesk.Core\LumineDesk.Core.csproj" />
   </ItemGroup>
 
+  <!-- 本地裁剪编译的 OpenCV：传递到引用方，发布单文件时嵌入原生 DLL；许可证随包提供。 -->
+  <PropertyGroup>
+    <OpenCvNativeDirectory>$(MSBuildThisFileDirectory)..\..\native\LumineDesk.OpenCv\runtimes\win-x64\native\</OpenCvNativeDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(OpenCvNativeDirectory)LumineDesk.OpenCv.dll" Link="LumineDesk.OpenCv.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(OpenCvNativeDirectory)*.txt;$(OpenCvNativeDirectory)build-info.json" Link="ThirdParty\OpenCV\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="RequireLocalOpenCv" BeforeTargets="PrepareForBuild" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="!Exists('$(OpenCvNativeDirectory)LumineDesk.OpenCv.dll')" Text="缺少裁剪版 OpenCV 原生库，请先运行 build\build-opencv.ps1。" />
+  </Target>
+
   <ItemGroup>
     <InternalsVisibleTo Include="LumineDesk.Platform.Windows.Tests" />
     <InternalsVisibleTo Include="LumineDesk.Smoke" />

@@ -14,6 +14,9 @@ public interface IFrameLease : IDisposable
     /// <summary>采集时刻（Unix 时间，秒）。</summary>
     double CapturedAtUnix { get; }
 
+    /// <summary>真实截图的阶段计时；不提供计时的帧（如模拟画面）为 null。</summary>
+    FrameCaptureTiming? CaptureTiming => null;
+
     /// <summary>宽度（像素）。</summary>
     int Width { get; }
 

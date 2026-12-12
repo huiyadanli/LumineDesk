@@ -18,17 +18,23 @@ namespace LumineDesk.App.Overlay;
 /// </summary>
 public sealed partial class OverlayViewModel : ObservableObject
 {
-    /// <summary>标准档宽度（DIP）。</summary>
-    public const double StandardWidth = 360;
+    /// <summary>标准档宽度（DIP）。真实思考常有一两百字，按每行约 30 个汉字确定。</summary>
+    public const double StandardWidth = 400;
 
-    /// <summary>详细档宽度（DIP）。</summary>
-    public const double DetailedWidth = 420;
+    /// <summary>详细档宽度（DIP），每行约 37 个汉字。</summary>
+    public const double DetailedWidth = 480;
 
     /// <summary>标准档高度（DIP）。遮罩尺寸固定，内容变化不改变窗口大小，窗口不会跟着移动。</summary>
-    public const double StandardHeight = 360;
+    public const double StandardHeight = 420;
 
     /// <summary>详细档高度（DIP）。</summary>
-    public const double DetailedHeight = 500;
+    public const double DetailedHeight = 560;
+
+    /// <summary>标准档最新思考最多显示的行数（约 200 字）。</summary>
+    public const int StandardThoughtLines = 7;
+
+    /// <summary>详细档最新思考最多显示的行数（约 330 字）。</summary>
+    public const int DetailedThoughtLines = 9;
 
     /// <summary>遮罩高度最多占游戏客户区高度的比例。</summary>
     public const double MaxHeightFraction = 0.45;
@@ -168,11 +174,11 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty]
     private string? _latestThought;
 
-    /// <summary>最新思考的最大高度：标准档 4 行，详细档 6 行（行高 18）。</summary>
+    /// <summary>最新思考最多显示的行数；剩余空间不够时由 <see cref="LineClamp"/> 进一步按整行截断。</summary>
     [ObservableProperty]
-    private double _latestThoughtMaxHeight = 4 * 18;
+    private int _latestThoughtMaxLines = StandardThoughtLines;
 
-    /// <summary>较早的思考。</summary>
+    /// <summary>较早的思考，每条最多两行。</summary>
     [ObservableProperty]
     private IReadOnlyList<ThoughtLine> _olderThoughts = [];
 
@@ -270,7 +276,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         CardVerticalAlignment = settings.Dock is OverlayDock.BottomLeft or OverlayDock.BottomRight
             ? VerticalAlignment.Bottom
             : VerticalAlignment.Top;
-        LatestThoughtMaxHeight = (IsDetailed ? 6 : 4) * 18;
+        LatestThoughtMaxLines = IsDetailed ? DetailedThoughtLines : StandardThoughtLines;
         UpdateBackground(settings.Opacity);
         IsDebug = debug.MockModelServer || debug.SimulateGame;
 
@@ -568,6 +574,6 @@ public sealed partial class OverlayViewModel : ObservableObject
         _ => "0",
     };
 
-    /// <summary>把多行思考压成一行（较早的思考只显示一行）。</summary>
+    /// <summary>把多行思考压成一段（较早的思考最多显示两行，不保留原有换行）。</summary>
     private static string SingleLine(string text) => string.Join(' ', text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries));
 }

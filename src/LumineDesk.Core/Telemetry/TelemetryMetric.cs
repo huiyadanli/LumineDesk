@@ -5,6 +5,21 @@ namespace LumineDesk.Core.Telemetry;
 /// </summary>
 public enum TelemetryMetric
 {
+    /// <summary>从截图回调或轮询开始到发布的总耗时（capture_before_publish_ms）。</summary>
+    CaptureBeforePublish,
+
+    /// <summary>CPU 提交 GPU 拷贝调用的耗时，不代表 GPU 执行时间（capture_gpu_copy_submit_ms）。</summary>
+    CaptureGpuCopySubmit,
+
+    /// <summary>同步 Map 调用耗时，包含等待 GPU（capture_map_wait_ms）。</summary>
+    CaptureMapWait,
+
+    /// <summary>像素复制到池化帧缓冲的耗时（capture_cpu_copy_ms）。</summary>
+    CaptureCpuCopy,
+
+    /// <summary>取帧时从合成器渲染起算的源帧龄，仅 WGC 提供（observation_source_age_ms）。</summary>
+    ObservationSourceAge,
+
     /// <summary>取帧时画面的帧龄（observation_age_ms）。</summary>
     ObservationAge,
 

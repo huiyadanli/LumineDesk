@@ -1,22 +1,20 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using LumineDesk.Core.Configuration;
 using LumineDesk.Core.Ports;
 using LumineDesk.Platform.Windows.Capture;
-using LumineDesk.Platform.Windows.Imaging.Jpeg;
-using LumineDesk.Platform.Windows.Imaging.Scaling;
 
 namespace LumineDesk.Platform.Windows.Imaging;
 
 /// <summary>
 /// 模型输入的预处理（原版 <c>process_frame</c>）与交接用的画面签名（原版 <c>continuity_observation</c>），
-/// 纯 C# 实现，结果与 cv2（OpenCV 4.14 / libjpeg-turbo 3.1.3）逐字节相同（测试中与 OpenCV 对照）：
-/// 双线性缩放见 <see cref="LinearResizer"/>，JPEG 见 <see cref="JpegEncoder"/>，签名的区域插值见 <see cref="AreaResizer"/>。
+/// 缩放、颜色转换和 JPEG 编码全部使用本地裁剪编译的 OpenCV。
 /// <para>
-/// 原版先把整帧 BGRA 转为 BGR 再缩放、编码；这里缩放和编码都直接处理 BGRA（各通道独立计算，结果相同），
-/// 不需要颜色转换这一步。中间图像复用，不为每帧分配。
+/// 原版先缩放 BGRA，再对小图转为 BGR；各通道独立计算，与整帧先转 BGR 的结果相同。
+/// 原帧只包装为 Mat，不复制像素；中间图像复用，不为每帧分配。
 /// </para>
 /// </summary>
-public sealed unsafe class FrameEncoder : IFrameEncoder
+public sealed class FrameEncoder : IFrameEncoder, IDisposable
 {
     /// <summary>签名的宽度。</summary>
     public const int SignatureWidth = 20;
@@ -30,35 +28,28 @@ public sealed unsafe class FrameEncoder : IFrameEncoder
     /// <summary>保护签名用的中间图像。</summary>
     private readonly object _signatureLock = new();
 
-    /// <summary>SIMD 档位。</summary>
-    private readonly SimdLevel _simd;
+    /// <summary>预处理和 JPEG 编码的原生工作区。</summary>
+    private readonly OpenCvWorkspace _encodeWorkspace;
 
-    /// <summary>双线性缩放。</summary>
-    private readonly LinearResizer _resizer = new();
+    /// <summary>独立的签名工作区，允许动作线程与推理线程并行处理。</summary>
+    private readonly OpenCvWorkspace _signatureWorkspace;
 
-    /// <summary>JPEG 编码（质量 95，与 cv2.imencode 默认值相同）。</summary>
-    private readonly JpegEncoder _jpeg;
+    /// <summary>是否已释放工作区；分别在两把锁内检查。</summary>
+    private bool _disposed;
 
-    /// <summary>签名用的区域插值。</summary>
-    private readonly AreaResizer _area = new();
-
-    /// <summary>签名缩略图（BGRA，20×12），固定地址。</summary>
-    private readonly byte[] _thumbnail = GC.AllocateArray<byte>(SignatureWidth * SignatureHeight * 4, pinned: true);
-
-    /// <summary>缩放后的 BGRA，固定地址，按需扩大。</summary>
-    private byte[] _resized = [];
-
-    /// <summary>使用当前 CPU 支持的最高 SIMD 档位。</summary>
+    /// <summary>创建当前会话独享的 OpenCV 工作区。</summary>
     public FrameEncoder()
-        : this(SimdSupport.Best)
     {
-    }
-
-    /// <summary>指定 SIMD 档位（测试和基准用）；超出 CPU 支持的档位时自动降级。</summary>
-    internal FrameEncoder(SimdLevel simd)
-    {
-        _simd = SimdSupport.Clamp(simd);
-        _jpeg = new JpegEncoder(JpegEncoder.DefaultQuality, _simd);
+        _encodeWorkspace = new OpenCvWorkspace();
+        try
+        {
+            _signatureWorkspace = new OpenCvWorkspace();
+        }
+        catch
+        {
+            _encodeWorkspace.Dispose();
+            throw;
+        }
     }
 
     /// <inheritdoc />
@@ -68,14 +59,19 @@ public sealed unsafe class FrameEncoder : IFrameEncoder
         var pixels = AsPixels(frame);
         lock (_encodeLock)
         {
-            // 1. 缩小到目标尺寸（不放大）
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            var (width, height) = target.ComputeTarget(pixels.Width, pixels.Height);
+
+            // 1. 缩小到目标尺寸（不放大），再转为 BGR。
             var started = Stopwatch.GetTimestamp();
-            var (data, width, height, stride) = Preprocess(pixels, target);
+            Preprocess(pixels, width, height, out _, out _);
             var resizeMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
 
-            // 2. 直接编码 BGRA
+            // 2. JPEG 编码，参数与 cv2.imencode(".jpg") 的默认值相同（质量 95）。
             started = Stopwatch.GetTimestamp();
-            var jpeg = _jpeg.Encode(data, width, height, stride, JpegPixelFormat.Bgra32);
+            Check(OpenCvNative.Encode(_encodeWorkspace, out var data, out var length), _encodeWorkspace);
+            var jpeg = new byte[length];
+            Marshal.Copy(data, jpeg, 0, length);
             var encodeMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             return new EncodedFrame(jpeg, width, height, resizeMs, encodeMs);
         }
@@ -84,64 +80,71 @@ public sealed unsafe class FrameEncoder : IFrameEncoder
     /// <summary>
     /// 画面签名：区域插值缩到 20×12，每个像素取 BGR 三通道均值的整数部分（原版 int(mean)），共 240 个值。
     /// </summary>
-    public int[] ComputeSignature(IFrameLease frame)
+    public unsafe int[] ComputeSignature(IFrameLease frame)
     {
         var pixels = AsPixels(frame);
         lock (_signatureLock)
         {
-            fixed (byte* thumbnail = _thumbnail)
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            var signature = new int[SignatureWidth * SignatureHeight];
+            fixed (int* output = signature)
             {
-                _area.Resize((byte*)pixels.Data, pixels.Width, pixels.Height, pixels.Stride, thumbnail, SignatureWidth, SignatureHeight, _simd);
-                var signature = new int[SignatureWidth * SignatureHeight];
-                for (var i = 0; i < signature.Length; i++)
-                {
-                    var pixel = thumbnail + i * 4;
-                    signature[i] = (pixel[0] + pixel[1] + pixel[2]) / 3;
-                }
-
-                return signature;
+                Check(OpenCvNative.Signature(_signatureWorkspace, pixels.Data, pixels.Width, pixels.Height,
+                    (nuint)pixels.Stride, output, signature.Length), _signatureWorkspace);
             }
+
+            return signature;
         }
     }
 
-    /// <summary>预处理后的 BGRA 像素（测试用，与 OpenCV 的缩放结果逐字节比较），每行紧密排列。</summary>
+    /// <summary>预处理后的 BGR 像素（测试用，与原版缩放结果逐字节比较），每行紧密排列。</summary>
     internal byte[] PreprocessedPixels(IFrameLease frame, FrameSize target)
     {
         var pixels = AsPixels(frame);
         lock (_encodeLock)
         {
-            var (data, width, height, stride) = Preprocess(pixels, target);
-            var bytes = new byte[width * height * 4];
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            var (width, height) = target.ComputeTarget(pixels.Width, pixels.Height);
+            Preprocess(pixels, width, height, out var data, out var stride);
+            var bytes = new byte[checked(width * height * 3)];
             for (var row = 0; row < height; row++)
             {
-                new ReadOnlySpan<byte>((byte*)data + (nint)row * stride, width * 4).CopyTo(bytes.AsSpan(row * width * 4));
+                Marshal.Copy(data + (nint)((nuint)row * stride), bytes, row * width * 3, width * 3);
             }
 
             return bytes;
         }
     }
 
-    /// <summary>
-    /// 缩放（需要时）。返回要编码的像素：尺寸不变时就是原帧，否则是 <see cref="_resized"/>。调用方持有 <see cref="_encodeLock"/>。
-    /// </summary>
-    private (nint Data, int Width, int Height, int Stride) Preprocess(IPixelFrame pixels, FrameSize target)
+    /// <inheritdoc />
+    public void Dispose()
     {
-        var (width, height) = target.ComputeTarget(pixels.Width, pixels.Height);
-        if (width == pixels.Width && height == pixels.Height)
+        // 固定锁顺序，等待正在执行的操作结束后再释放原生 Mat。
+        lock (_encodeLock)
+        lock (_signatureLock)
         {
-            return (pixels.Data, width, height, pixels.Stride);
-        }
+            if (_disposed)
+            {
+                return;
+            }
 
-        var stride = width * 4;
-        if (_resized.Length < stride * height)
-        {
-            _resized = GC.AllocateArray<byte>(stride * height, pinned: true);
+            _disposed = true;
+            _encodeWorkspace.Dispose();
+            _signatureWorkspace.Dispose();
         }
+    }
 
-        fixed (byte* resized = _resized)
+    /// <summary>缩放（需要时）并转为 BGR；调用方持有 <see cref="_encodeLock"/>。</summary>
+    private void Preprocess(IPixelFrame pixels, int width, int height, out nint data, out nuint stride) =>
+        Check(OpenCvNative.Preprocess(_encodeWorkspace, pixels.Data, pixels.Width, pixels.Height,
+            (nuint)pixels.Stride, width, height, out data, out stride), _encodeWorkspace);
+
+    /// <summary>在工作区仍持锁时复制原生错误信息，将其转换为托管异常。</summary>
+    private static void Check(int status, OpenCvWorkspace workspace)
+    {
+        if (status != 0)
         {
-            _resizer.Resize((byte*)pixels.Data, pixels.Width, pixels.Height, pixels.Stride, resized, width, height, stride, _simd);
-            return ((nint)resized, width, height, stride);
+            throw new InvalidOperationException(Marshal.PtrToStringUTF8(OpenCvNative.Error(workspace)) ?? "OpenCV operation failed");
         }
     }
 

@@ -1,22 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- 图像处理基准：C# 实现与 OpenCV 的单线程耗时对比（先校验输出逐字节相同）。用 Release 运行。 -->
+  <!-- 图像处理基准：测量本地裁剪版 OpenCV 的生产编码与签名路径。用 Release 运行。 -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
-
-  <ItemGroup>
-    <PackageReference Include="OpenCvSharp4" />
-    <PackageReference Include="OpenCvSharp4.runtime.win.slim" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- OpenCV 对照实现与测试项目共用一个文件 -->
-    <Compile Include="..\..\tests\LumineDesk.Platform.Windows.Tests\Imaging\OpenCvFrameEncoder.cs" Link="OpenCvFrameEncoder.cs" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\LumineDesk.Platform.Windows\LumineDesk.Platform.Windows.csproj" />

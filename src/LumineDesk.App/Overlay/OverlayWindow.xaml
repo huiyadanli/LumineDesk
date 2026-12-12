@@ -18,6 +18,7 @@
         设计 6.6：深色半透明卡片，标准档四块（状态 · 延迟 · 思考 · 动作），详细档追加分段、上下文数字和计数。
         窗口大小固定：根容器的宽高绑定到 PanelWidth / PanelHeight（只随档位和游戏客户区高度变化），窗口按它定尺寸；
         不直接绑定 Window 的宽高，因为创建句柄后系统调整大小会覆盖绑定。内容放不下时省略：较早的思考整条隐藏，长文字以省略号截断。
+        真实思考常有一两百字：最新思考按行数上限和剩余空间整行截断（LineClamp），较早的思考各占两行，放不下的整条隐藏。
         较小的卡片（启动中、错误、总结）在窗口内靠停靠的一角，位置同样不动。
     -->
     <Window.Resources>
@@ -189,28 +190,30 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!-- ③ 思考：占用剩余空间，放不下时先省略较早的思考 -->
+                <!-- ③ 思考：占用剩余空间。最新一条优先，放不下时先省略较早的思考，再截断最新一条 -->
                 <DockPanel Grid.Row="3" Margin="0,10,0,0" ClipToBounds="True" Opacity="{Binding ContentOpacity}"
                            Visibility="{Binding HasThoughts, Converter={StaticResource BoolToVisibility}}">
                     <DockPanel DockPanel.Dock="Top">
                         <TextBlock DockPanel.Dock="Left" FontSize="11" Foreground="{StaticResource HudThink}" Text="{l:Tr overlay.thought}" />
                         <TextBlock Margin="6,0,0,0" Style="{StaticResource Label}" Text="{Binding ThoughtMeta}" />
                     </DockPanel>
-                    <TextBlock Margin="0,3,0,0" DockPanel.Dock="Top" LineHeight="18" LineStackingStrategy="BlockLineHeight"
-                               MaxHeight="{Binding LatestThoughtMaxHeight}" Text="{Binding LatestThought, NotifyOnTargetUpdated=True}"
-                               TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
-                        <TextBlock.Triggers>
-                            <!-- 新思考淡入 150 ms -->
-                            <EventTrigger RoutedEvent="Binding.TargetUpdated">
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </EventTrigger>
-                        </TextBlock.Triggers>
-                    </TextBlock>
-                    <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding OlderThoughts}">
+                    <o:LineClamp Margin="0,3,0,0" DockPanel.Dock="Top" MaxLines="{Binding LatestThoughtMaxLines}">
+                        <TextBlock LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                                   Text="{Binding LatestThought, NotifyOnTargetUpdated=True}"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="Wrap">
+                            <TextBlock.Triggers>
+                                <!-- 新思考淡入 150 ms -->
+                                <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </TextBlock.Triggers>
+                        </TextBlock>
+                    </o:LineClamp>
+                    <ItemsControl ItemsSource="{Binding OlderThoughts}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <o:FitStackPanel />
@@ -218,9 +221,13 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type o:ThoughtLine}">
-                                <DockPanel Margin="0,2,0,0" Opacity="{Binding Opacity}">
-                                    <TextBlock Width="58" DockPanel.Dock="Left" Style="{StaticResource Label}" Text="{Binding Ago}" />
-                                    <TextBlock Foreground="{StaticResource HudSecondary}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                <!-- 较早的思考：最多两行，超出以省略号结尾 -->
+                                <DockPanel Margin="0,4,0,0" Opacity="{Binding Opacity}">
+                                    <TextBlock Width="54" DockPanel.Dock="Left" LineHeight="17" LineStackingStrategy="BlockLineHeight"
+                                               Style="{StaticResource Label}" Text="{Binding Ago}" />
+                                    <TextBlock MaxHeight="34" Foreground="{StaticResource HudSecondary}" LineHeight="17"
+                                               LineStackingStrategy="BlockLineHeight" Text="{Binding Text}" TextTrimming="CharacterEllipsis"
+                                               TextWrapping="Wrap" />
                                 </DockPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
