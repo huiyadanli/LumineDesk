@@ -108,9 +108,10 @@ jobs:
         env:
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
-          $rows = Get-ChildItem artifacts -Directory | ForEach-Object {
-            $exe = Get-Item (Join-Path $_.FullName 'LumineDesk.exe')
-            "| $($_.Name) | $([math]::Round($exe.Length / 1MB, 1)) MB |"
+          # artifacts 下还存有 OpenCV 缓存，摘要只统计已上传的两个发布包。
+          $rows = foreach ($flavor in 'self-contained', 'framework-dependent') {
+            $exe = Get-Item -LiteralPath (Join-Path 'artifacts' "$flavor/LumineDesk.exe")
+            "| $flavor | $([math]::Round($exe.Length / 1MB, 1)) MB |"
           }
           @(
             "### LumineDesk $env:VERSION",
