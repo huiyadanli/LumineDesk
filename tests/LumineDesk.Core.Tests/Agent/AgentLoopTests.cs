@@ -56,6 +56,9 @@ public class AgentLoopTests
             Assert.NotNull(record["observation_frame_id"]);
             Assert.NotNull(record["action_started_elapsed_ms"]);
             Assert.Equal(1280, record.GetInt("processed_frame_width"));
+            // 执行记录不保存图片，字段保留为 null。
+            Assert.True(record.ContainsKey("processed_frame"));
+            Assert.Null(record["processed_frame"]);
         });
         Assert.Equal([0, 1, 2], log.Records.Select(entry => entry.ActionIndex));
         Assert.Equal(3, env.Monitor.Actions.Count);

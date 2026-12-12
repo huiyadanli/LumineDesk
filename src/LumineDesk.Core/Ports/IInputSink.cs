@@ -8,7 +8,7 @@ public interface IInputSink
     /// <summary>按下或松开一个键；规范按键名，鼠标键为 LMB / MMB / RMB。</summary>
     bool SetKey(string key, bool pressed);
 
-    /// <summary>鼠标相对移动。</summary>
+    /// <summary>鼠标相对移动。参数为模型在 100% 显示缩放下的位移，真实窗口的 DPI 换算由平台负责。</summary>
     bool MoveRelative(int dx, int dy);
 
     /// <summary>滚轮，单位为格（每格 120）。</summary>

@@ -158,7 +158,7 @@ public sealed class SessionService
                 config.HandoffReleaseKeys.Count == 0 ? "(none)" : string.Join(", ", config.HandoffReleaseKeys.Order()));
             _logger.LogInformation("Capture: {Mode} game window -> model input {Size}", settings.Capture.Mode, frameSize);
 
-            log = _runLogFactory.Create(settings.ExecutionDataDirectory, out var path);
+            log = _runLogFactory.Create(settings.ExecutionDataDirectory, settings.ExecutionDataMaxRuns, out var path);
             logPath = path;
 
             // 失焦、接管、退避等事件写入旁路文件；循环收到的通知同时转给界面和事件记录器。

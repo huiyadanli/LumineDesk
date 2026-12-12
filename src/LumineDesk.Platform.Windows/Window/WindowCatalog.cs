@@ -90,7 +90,7 @@ public sealed class WindowCatalog : IWindowCatalog
             ? "The window is minimized; restore it to check its size"
             : WindowGeometry.CheckClientSize(handle);
         return new GameWindowInfo(handle, WindowGeometry.GetTitle(handle), processName, WindowGeometry.GetClassName(handle),
-            width, height, (int)User32.GetDpiForWindow(handle), WindowGeometry.IsDpiUnaware(handle), error);
+            width, height, WindowGeometry.GetMonitorDpi(handle), WindowGeometry.IsDpiUnaware(handle), error);
     }
 
     /// <summary>进程的可执行文件名（如 YuanShen.exe），无法读取时为空。</summary>

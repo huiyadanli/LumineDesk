@@ -35,9 +35,6 @@ internal static partial class User32
     /// <summary>WS_EX_NOACTIVATE：不抢焦点。</summary>
     public const long WsExNoActivate = 0x08000000;
 
-    /// <summary>WDA_EXCLUDEFROMCAPTURE（Windows 10 2004+）。</summary>
-    public const uint WdaExcludeFromCapture = 0x11;
-
     /// <summary>HWND_TOPMOST。</summary>
     public const nint HwndTopmost = -1;
 
@@ -56,7 +53,7 @@ internal static partial class User32
     /// <summary>SM_XVIRTUALSCREEN（之后依次为 Y、CX、CY）。</summary>
     public const int SmXVirtualScreen = 76;
 
-    /// <summary>MONITOR_DEFAULTTONEAREST。</summary>
+    /// <summary>MONITOR_DEFAULTTONEAREST，窗口完全移出屏幕时取最近的显示器。</summary>
     public const uint MonitorDefaultToNearest = 2;
 
     /// <summary>设置窗口长整型属性。</summary>
@@ -67,11 +64,6 @@ internal static partial class User32
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWindowPos(nint window, nint insertAfter, int x, int y, int width, int height, uint flags);
-
-    /// <summary>设置窗口的显示亲和性（排除截图）。</summary>
-    [LibraryImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    public static partial bool SetWindowDisplayAffinity(nint window, uint affinity);
 
     /// <summary>系统度量。</summary>
     [LibraryImport("user32.dll")]
@@ -171,6 +163,10 @@ internal static partial class User32
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetCursorPos(out Point point);
+
+    /// <summary>获取与窗口重叠面积最大的显示器。</summary>
+    [LibraryImport("user32.dll")]
+    public static partial nint MonitorFromWindow(nint window, uint flags);
 
     /// <summary>窗口的 DPI。</summary>
     [LibraryImport("user32.dll")]

@@ -33,6 +33,7 @@ public sealed class Win32GameEnvironment : IGameEnvironment
         HighResolutionWaiter waiter, UserMouseGuard takeover)
     {
         _window = window;
+        Input = new ScanCodeInput(window.Handle);
         _frames = frames;
         _encoder = encoder;
         _waiter = waiter;
@@ -43,7 +44,7 @@ public sealed class Win32GameEnvironment : IGameEnvironment
     public IGameWindow Window => _window;
 
     /// <inheritdoc />
-    public IInputSink Input { get; } = new ScanCodeInput();
+    public IInputSink Input { get; }
 
     /// <inheritdoc />
     public IFrameSource Frames => _frames;

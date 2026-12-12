@@ -16,6 +16,23 @@ internal static class WindowGeometry
     /// <summary>DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2。</summary>
     public const nint PerMonitorAwareV2 = -4;
 
+    /// <summary>Windows 在 100% 显示缩放下的基准 DPI。</summary>
+    public const int DefaultDpi = 96;
+
+    /// <summary>与 BGI 的游戏窗口一致，取所在显示器的纵向有效 DPI。游戏自身不感知 DPI 时窗口 DPI 可能始终为 96。</summary>
+    public static int GetMonitorDpi(nint window)
+    {
+        var monitor = User32.MonitorFromWindow(window, User32.MonitorDefaultToNearest);
+        if (monitor != 0 && ShCore.GetDpiForMonitor(monitor, ShCore.EffectiveDpi, out _, out var dpiY) == 0 && dpiY > 0)
+        {
+            return (int)dpiY;
+        }
+
+        // 显示器切换过程中查询可能失败，优先保留窗口自身报告的缩放比例。
+        var dpi = User32.GetDpiForWindow(window);
+        return dpi > 0 ? (int)dpi : DefaultDpi;
+    }
+
     /// <summary>
     /// 客户区在屏幕上的矩形。窗口不存在或已最小化时返回 false。
     /// </summary>
@@ -66,7 +83,7 @@ internal static class WindowGeometry
             return null;
         }
 
-        return $"The game window client area is {rect.Width}x{rect.Height} physical pixels (DPI {User32.GetDpiForWindow(window)}); "
+        return $"The game window client area is {rect.Width}x{rect.Height} physical pixels (DPI {GetMonitorDpi(window)}); "
                + $"set the game to a {RequiredWidth}x{RequiredHeight} window";
     }
 

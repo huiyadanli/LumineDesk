@@ -7,6 +7,7 @@
       "captureMode": "截图方式",
       "continuity": "动作衔接",
       "dataDirectory": "执行记录目录",
+      "dataMaxRuns": "保留执行记录数（0 表示不限）",
       "frameSize": "发送画面尺寸",
       "group": {
         "action": "动作",

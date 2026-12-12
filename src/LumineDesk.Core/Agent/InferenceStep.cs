@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using LumineDesk.Core.Configuration;
 using LumineDesk.Core.Ports;
@@ -66,7 +65,7 @@ public sealed class InferenceStep
         string? rawOutput = null;
         try
         {
-            // 1. 缩放并编码当前帧；编码结果以字节保存，写日志时序列化为 base64（与原版 processed_frame 相同）。
+            // 1. 缩放并编码当前帧。为控制执行记录体积，图片不写入记录（processed_frame 保持 null，与原版不同），只记尺寸和耗时。
             byte[]? jpeg = null;
             if (frame is not null)
             {
@@ -74,7 +73,6 @@ public sealed class InferenceStep
                 frame.Dispose();
                 frame = null;
                 jpeg = encoded.Jpeg;
-                record["processed_frame"] = JsonValue.Create(jpeg);
                 record["processed_frame_width"] = encoded.Width;
                 record["processed_frame_height"] = encoded.Height;
                 record["frame_resize_ms"] = encoded.ResizeMs;
@@ -112,7 +110,7 @@ public sealed class InferenceStep
             rawOutput = reply.Content;
             record["raw_output"] = rawOutput;
 
-            // 3. 记录服务端实际使用的思考历史（图片由本地日志中的帧引用）。
+            // 3. 记录服务端实际使用的思考历史（不含图片）。
             phase = "history";
             record["mode"] = _model.Mode?.ToProtocolName();
             if (reply.ReasoningContext is { } context)
@@ -218,7 +216,8 @@ public sealed class InferenceStep
     }
 
     /// <summary>
-    /// 整理一轮服务端历史：引用本地图片，并保留服务端实际使用的回复（原版 <c>_history_result</c>）。
+    /// 整理一轮服务端历史，保留服务端实际使用的回复（原版 <c>_history_result</c>）。
+    /// 原版在没有观察序号时会从图片地址取出 base64 图片写入 processed_frame，这里为控制体积不保存图片。
     /// </summary>
     private static JsonObject HistoryResult(JsonArray pair)
     {
@@ -245,31 +244,13 @@ public sealed class InferenceStep
             action = rawOutput;
         }
 
-        var observationIndex = user["observation_index"];
-        var result = new JsonObject
+        return new JsonObject
         {
-            ["observation_index"] = observationIndex?.DeepClone(),
+            ["observation_index"] = user["observation_index"]?.DeepClone(),
             ["user_text"] = userText,
             ["raw_output"] = rawOutput,
             ["thought"] = thought,
             ["action_string"] = action,
         };
-
-        if (observationIndex is JsonValue value && value.GetValueKind() == JsonValueKind.Number)
-        {
-            return result;
-        }
-
-        // 服务端历史没有观察序号时，从图片地址中取出 base64 图片。
-        var image = content.Select(part => part!.AsObject())
-            .FirstOrDefault(part => part.GetString("type") == "image_url")?["image_url"];
-        if (image is null)
-        {
-            return result;
-        }
-
-        var url = image is JsonObject wrapped ? wrapped.GetString("url") ?? string.Empty : image.GetValue<string>();
-        result["processed_frame"] = url.StartsWith("data:", StringComparison.Ordinal) ? url[(url.IndexOf(',') + 1)..] : url;
-        return result;
     }
 }

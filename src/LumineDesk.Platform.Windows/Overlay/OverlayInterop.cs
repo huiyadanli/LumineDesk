@@ -9,17 +9,15 @@ namespace LumineDesk.Platform.Windows.Overlay;
 public static class OverlayInterop
 {
     /// <summary>
-    /// 把窗口设为遮罩：点击穿透、不抢焦点、不出现在任务栏和 Alt+Tab，并排除在所有截图之外。
+    /// 把窗口设为遮罩：点击穿透、不抢焦点、不出现在任务栏和 Alt+Tab，允许桌面截图包含遮罩。
     /// 必须在窗口第一次显示之前调用。
     /// </summary>
     /// <param name="overlay">遮罩窗口句柄。</param>
-    /// <returns>是否成功排除截图（失败时遮罩可能进入 BitBlt 以外方式的截图）。</returns>
-    public static bool Configure(nint overlay)
+    public static void Configure(nint overlay)
     {
         var style = User32.GetWindowLongPtr(overlay, User32.GwlExStyle);
         style |= (nint)(User32.WsExTransparent | User32.WsExLayered | User32.WsExNoActivate | User32.WsExToolWindow);
         User32.SetWindowLongPtr(overlay, User32.GwlExStyle, style);
-        return User32.SetWindowDisplayAffinity(overlay, User32.WdaExcludeFromCapture);
     }
 
     /// <summary>读取游戏窗口的客户区和前台状态；窗口已关闭或最小化时返回 null。</summary>

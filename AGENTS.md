@@ -16,11 +16,6 @@
 - 不使用静态的“当前环境”单例；运行期对象由 `AgentSession` 创建并通过构造函数传递。
 - 热路径（截图、推理、动作执行）不调用 Dispatcher；界面拉取不可变快照。
 
-## 与原版一致性
-
-- `Core/Protocol`、`Core/Agent` 是原版 `action_protocol.py`、`run.py`、`action_continuity.py`、`game_env.py` 的逐段移植。修改时对照原版源码，保留注释中标注的原版行为。
-- JSONL 字段名与原版保持兼容。
-
 ## 代码规范
 
 - 新增类、属性、字段和方法必须有注释；核心逻辑和执行步骤需要说明。

@@ -1,12 +1,14 @@
 using System.Collections.Frozen;
 using LumineDesk.Core.Ports;
 using LumineDesk.Platform.Windows.Native;
+using LumineDesk.Platform.Windows.Window;
 
 namespace LumineDesk.Platform.Windows.Input;
 
 /// <summary>
 /// 扫描码键盘与相对鼠标输入（原版 <c>windows_input.py</c>，改编自 PyDirectInput）。
-/// 每次调用只发送一个事件，保持事件顺序；相对移动在关闭指针精确度、速度为 10 时 1 单位对应 1 物理像素。
+/// 每次调用只发送一个事件，保持事件顺序；相对移动在关闭指针精确度、速度为 10 时，按发送给系统的 1 单位对应 1 物理像素处理。
+/// 真实游戏先按所在显示器的 DPI 换算模型位移，累计值由会话的动作线程独占。
 /// </summary>
 public sealed class ScanCodeInput : IInputSink
 {
@@ -51,6 +53,34 @@ public sealed class ScanCodeInput : IInputSink
     /// <summary>扫描码表（原版 KEYBOARD_MAPPING 原样照搬）。</summary>
     private static readonly FrozenDictionary<string, int> KeyboardMapping = CreateKeyboardMapping();
 
+    /// <summary>移动时读取游戏当前所在显示器的 DPI，支持运行中跨屏。</summary>
+    private readonly Func<int> _getDpi;
+
+    /// <summary>发送已换算的相对位移，测试时可替换为记录器。</summary>
+    private readonly Func<int, int, bool> _sendMove;
+
+    /// <summary>上一次成功发送时的 DPI。</summary>
+    private int _lastDpi;
+
+    /// <summary>同一 DPI 下横向累计位移的分子，分母为基准 DPI。</summary>
+    private long _totalX;
+
+    /// <summary>同一 DPI 下纵向累计位移的分子，分母为基准 DPI。</summary>
+    private long _totalY;
+
+    /// <summary>无目标窗口的底层冒烟测试直接使用系统移动单位。</summary>
+    public ScanCodeInput() : this(static () => WindowGeometry.DefaultDpi, SendMove) { }
+
+    /// <summary>绑定本次会话的游戏窗口，不依赖主窗口或鼠标指针所在屏幕。</summary>
+    internal ScanCodeInput(nint window) : this(() => WindowGeometry.GetMonitorDpi(window), SendMove) { }
+
+    /// <summary>注入 DPI 来源和位移发送方法，便于在不操作桌面鼠标的情况下验证换算。</summary>
+    internal ScanCodeInput(Func<int> getDpi, Func<int, int, bool> sendMove)
+    {
+        _getDpi = getDpi;
+        _sendMove = sendMove;
+    }
+
     /// <inheritdoc />
     public bool SetKey(string key, bool pressed)
     {
@@ -86,7 +116,31 @@ public sealed class ScanCodeInput : IInputSink
     }
 
     /// <inheritdoc />
-    public bool MoveRelative(int dx, int dy) => SendMouse(dx, dy, 0, MouseEventMove);
+    public bool MoveRelative(int dx, int dy)
+    {
+        var dpi = _getDpi();
+        // 同一比例下取累计值之差，避免六个切片分别截断小数。跨屏改变比例后从零开始。
+        var previousX = dpi == _lastDpi ? _totalX : 0;
+        var previousY = dpi == _lastDpi ? _totalY : 0;
+        var nextX = previousX + (long)dx * dpi;
+        var nextY = previousY + (long)dy * dpi;
+        const int baseline = WindowGeometry.DefaultDpi;
+        var moveX = (int)(nextX / baseline - previousX / baseline);
+        var moveY = (int)(nextY / baseline - previousY / baseline);
+        if (!_sendMove(moveX, moveY))
+        {
+            return false;
+        }
+
+        // 系统接受后才记入累计量，失败的输入不能影响下一次取整。
+        _lastDpi = dpi;
+        _totalX = nextX;
+        _totalY = nextY;
+        return true;
+    }
+
+    /// <summary>仅相对移动使用 DPI 换算，鼠标按键和滚轮仍直接发送。</summary>
+    private static bool SendMove(int dx, int dy) => SendMouse(dx, dy, 0, MouseEventMove);
 
     /// <summary>滚轮，clicks 为格数（原版 scroll(clicks) 乘以 120）。</summary>
     public bool Scroll(int clicks) => SendMouse(0, 0, clicks * WheelDelta, MouseEventWheel);

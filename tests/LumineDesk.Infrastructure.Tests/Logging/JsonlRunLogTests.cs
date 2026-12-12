@@ -48,7 +48,7 @@ public sealed class JsonlRunLogTests : IDisposable
     public void Events_GoToSidecarFile()
     {
         var factory = new RunLogFactory(NullLoggerFactory.Instance);
-        var log = factory.Create(_directory, out var path);
+        var log = factory.Create(_directory, 0, out var path);
         log.Submit(new JsonObject { ["observation_index"] = 0 }, 1, null);
         log.WriteEvent(new JsonObject { ["event"] = "focus_lost", ["duration_ms"] = 1500.0 });
         log.Submit(new JsonObject { ["observation_index"] = 1 }, 2, null);
@@ -62,12 +62,12 @@ public sealed class JsonlRunLogTests : IDisposable
         Assert.Equal("focus_lost", JsonNode.Parse(line)!["event"]!.GetValue<string>());
     }
 
-    /// <summary>以字节保存的 processed_frame（InferenceStep 的做法）写出为 base64，与原版相同。</summary>
+    /// <summary>记录中的字节值写出为 base64（InferenceStep 现在不再写入图片，写入器仍支持字节值）。</summary>
     [Fact]
     public void Writes_ProcessedFrameBytesAsBase64()
     {
         var factory = new RunLogFactory(NullLoggerFactory.Instance);
-        var log = factory.Create(_directory, out var path);
+        var log = factory.Create(_directory, 0, out var path);
         byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xD9];
         log.Submit(new JsonObject { ["observation_index"] = 0, ["processed_frame"] = JsonValue.Create(jpeg) }, 1, null);
         log.Close();
@@ -81,7 +81,7 @@ public sealed class JsonlRunLogTests : IDisposable
     public void Writes_OneLinePerRecord()
     {
         var factory = new RunLogFactory(NullLoggerFactory.Instance);
-        var log = factory.Create(_directory, out var path);
+        var log = factory.Create(_directory, 0, out var path);
         Assert.Matches(@"general_game_async_\d{8}_\d{6}_\d{6}\.jsonl$", path);
         log.Submit(new JsonObject { ["observation_index"] = 0, ["thought"] = "向前走" }, 1, 0);
         log.Submit(new JsonObject { ["observation_index"] = 1, ["value"] = double.NaN }, 2, null);
@@ -96,6 +96,39 @@ public sealed class JsonlRunLogTests : IDisposable
         Assert.Contains("NaN", lines[1]);
         Assert.Equal("instant", JsonNode.Parse(File.ReadAllText(path + ".server.jsonl"))!["mode"]!.GetValue<string>());
         Assert.Throws<InvalidOperationException>(() => log.Submit(new JsonObject(), 3, null));
+    }
+
+    /// <summary>创建新日志前只保留最近的运行（含新日志），较早运行的主日志和旁路文件一并删除，其他文件不动。</summary>
+    [Fact]
+    public void Create_PrunesOldRuns()
+    {
+        Directory.CreateDirectory(_directory);
+        string[] stamps = ["20260101_000000_000001", "20260101_000000_000002", "20260101_000000_000003"];
+        foreach (var stamp in stamps)
+        {
+            var file = Path.Combine(_directory, $"general_game_async_{stamp}.jsonl");
+            File.WriteAllText(file, "{}\n");
+            File.WriteAllText(file + ".server.jsonl", "{}\n");
+            File.WriteAllText(file + ".events.jsonl", "{}\n");
+        }
+        var other = Path.Combine(_directory, "notes.txt");
+        File.WriteAllText(other, "keep");
+
+        var factory = new RunLogFactory(NullLoggerFactory.Instance);
+        var log = factory.Create(_directory, 2, out var path);
+        log.Close();
+
+        // 保留最新的一次旧运行和新日志，其余旧运行连同旁路文件被删除。
+        var runs = Directory.GetFiles(_directory, "general_game_async_*.jsonl")
+            .Select(Path.GetFileName)
+            .Where(name => !name!.EndsWith(".server.jsonl") && !name.EndsWith(".events.jsonl"))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal([$"general_game_async_{stamps[2]}.jsonl", Path.GetFileName(path)], runs);
+        Assert.True(File.Exists(Path.Combine(_directory, $"general_game_async_{stamps[2]}.jsonl.events.jsonl")));
+        Assert.False(File.Exists(Path.Combine(_directory, $"general_game_async_{stamps[0]}.jsonl.server.jsonl")));
+        Assert.False(File.Exists(Path.Combine(_directory, $"general_game_async_{stamps[1]}.jsonl.events.jsonl")));
+        Assert.True(File.Exists(other));
     }
 
     /// <inheritdoc />

@@ -38,6 +38,9 @@ public sealed class AppSettings
     /// <summary>执行日志目录。</summary>
     public string ExecutionDataDirectory { get; set; } = "execution_data";
 
+    /// <summary>保留最近多少次运行的执行记录，创建新记录时删除更早的；0 表示不清理。</summary>
+    public int ExecutionDataMaxRuns { get; set; } = 30;
+
     /// <summary>上次选择的游戏（提示词名）。</summary>
     public string? SelectedGame { get; set; }
 

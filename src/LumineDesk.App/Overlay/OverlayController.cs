@@ -227,11 +227,6 @@ public sealed class OverlayController : IDisposable
 
         _window = new OverlayWindow { DataContext = ViewModel };
         _window.EnsureHandle();
-        if (!_window.CaptureExcluded)
-        {
-            _logger.LogWarning("Overlay could not be excluded from screen capture (requires Windows 10 2004 or later)");
-        }
-
         return _window;
     }
 }

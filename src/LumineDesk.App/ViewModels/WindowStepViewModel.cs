@@ -474,10 +474,10 @@ public sealed partial class WindowStepViewModel : ObservableObject, IRecipient<G
             ? text
             : _settings.Current.DefaultInstruction;
 
-    /// <summary>所有游戏配置和上次窗口的进程名，用于判断是否为已知游戏。</summary>
+    /// <summary>内置评测游戏、所有游戏配置和上次窗口的进程名，用于判断是否为已知游戏。</summary>
     private HashSet<string> KnownProcesses()
     {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new HashSet<string>(BuiltInGameProcesses.Names, StringComparer.OrdinalIgnoreCase);
         foreach (var profile in _settings.Current.Games.Values)
         {
             if (!string.IsNullOrEmpty(profile.ProcessName))
